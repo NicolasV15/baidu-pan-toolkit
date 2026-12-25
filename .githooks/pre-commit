@@ -1,6 +1,6 @@
 #!/bin/sh
 # ---------------------------------------------------------------------------
-# baidu-pan-organizer pre-commit privacy guard
+# baidu-pan-toolkit pre-commit privacy guard
 #
 # 拦住会泄露「凭据 / 个人数据 / 你的真实网盘清单」的提交。
 # 只扫描**已暂存**的内容；二进制文件（图片）由 grep -I 自动跳过，不会误报。
@@ -48,7 +48,7 @@ check 'kakayanjiahua[^-]'                                 '个人账号名' 'kak
 # --- 你的真实网盘数据（这几类文件一律不许进仓库）---------------------------
 for f in $files; do
   case "$f" in
-    scan-out/*|apply-log.jsonl|classify.config.json)
+    scan-out/*|apply-log.jsonl|trash-log.jsonl|classify.config.json)
       printf '\n[BLOCKED] 运行产物/真实清单不允许提交  (file: %s)\n' "$f"
       fail=1 ;;
   esac

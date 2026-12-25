@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * 百度网盘 MCP 转接桥（stdio <-> 官方远程 SSE）
+ * 百度网盘 MCP 转接桥（stdio <-> 官方远程 SSE，适配最新 22 工具版）
  *
  * 为什么需要它：
  *   - 百度网盘官方 MCP 只提供「远程 SSE」(https://mcp-pan.baidu.com/sse?access_token=...)
- *   - DSH 自带的 MCP 客户端只支持 stdio 与 Streamable HTTP，不认 SSE
- *   - 本桥在中间转接：DSH 用 stdio 跟它说话，它用 SSE 跟百度说话
+ *   - 许多 AI 客户端（DSH / Cursor / Claude Desktop / Antigravity 等）仅支持 stdio 或需统一桥接
+ *   - 本桥在中间转接：客户端用 stdio 跟它说话，它用 SSE 跟百度官方 MCP 说话
  * 零依赖：只用 Node 内置 fetch（Node >= 18），不装任何 npm 包。
  *
  * 用法：
@@ -349,7 +349,7 @@ function main() {
         const init = await callRemote("initialize", {
           protocolVersion: PROTOCOL_VERSION,
           capabilities: {},
-          clientInfo: { name: "baidu-pan-bridge-selftest", version: "1.0.0" },
+          clientInfo: { name: "baidu-pan-toolkit-bridge-selftest", version: "2.0.0" },
         });
         log("握手成功：", JSON.stringify(init.serverInfo ?? {}), "protocolVersion=", init.protocolVersion);
         await s.post(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));

@@ -4,9 +4,9 @@
     "baidu-pan": {
       "command": "node",
       "args": [
-        "/ABSOLUTE/PATH/TO/baidu-pan-organizer/src/bridge.mjs",
+        "/ABSOLUTE/PATH/TO/baidu-pan-toolkit/src/bridge.mjs",
         "--token-file",
-        "/ABSOLUTE/PATH/TO/baidu-pan-organizer/baidu-pan-mcp.env"
+        "/ABSOLUTE/PATH/TO/baidu-pan-toolkit/baidu-pan-mcp.env"
       ]
     }
   }

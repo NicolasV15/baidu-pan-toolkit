@@ -153,7 +153,7 @@ class McpSse {
     return p;
   }
   async init() {
-    await this.rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "baidu-pan-apply", version: "1.0.0" } });
+    await this.rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "baidu-pan-toolkit-apply", version: "2.0.0" } });
     await fetch(this.endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -289,7 +289,7 @@ async function main() {
     await cli.start();
     await cli.init();
     for (const p of sortedParents) {
-      const r = parseToolResult(await cli.callTool("file_list", { dir: p, page: 1 }));
+      const r = parseToolResult(await cli.callTool("file_list", { dir: encodeURIComponent(p), page: 1 }));
       const list = r?.data?.list ?? [];
       log(`${p} → ${list.length} 项：${list.slice(0, 8).map((x) => x.filename).join("、")}${list.length > 8 ? " …" : ""}`);
       await sleep(700);

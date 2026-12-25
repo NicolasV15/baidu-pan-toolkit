@@ -12,9 +12,9 @@
         command: C:/nvm4w/nodejs/node.exe
         args:
           # 改成你把本项目 clone 到的绝对路径
-          - D:/tools/baidu-pan-organizer/src/bridge.mjs
+          - D:/tools/baidu-pan-toolkit/src/bridge.mjs
           - --token-file
-          - D:/tools/baidu-pan-organizer/baidu-pan-mcp.env
+          - D:/tools/baidu-pan-toolkit/baidu-pan-mcp.env
         failOnStartupError: false
         reconnect:
           enabled: true
