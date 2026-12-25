@@ -64,6 +64,7 @@ node src/trash.mjs --list scan-out/待删清单.txt --go        # 真执行（�
 | `xpan/file?method=listall` 报 31064 | 用 `xpan/multimedia?method=listall&path=…&recursion=1` |
 | 翻页重复抓（实测 59.9 万 → 去重后 41.3 万） | `dedup.mjs` 按 fs_id 去重 |
 | `mkdir rtype=1` 造出 `名字_时间戳` 空壳 | 用 `rtype=0`，容忍"已存在" |
+| `make_dir` 官方 schema 误写"需要urlencode"，传编码会在根目录造出 `/%2F...` 空夹 | 直接传原始 UTF-8 路径，**不要手动 urlencode**（`bridge.mjs` 已加自动解码兜底） |
 | 官方 MCP 新版移除了 `file_move` | `apply.mjs` 已改为直调 `xpan/file?method=filemanager&opera=move` |
 | 移动接口的 `newname` 是**文件名** | 别把"目标文件夹"当 `newname`，否则文件被改名 |
 | `async=1` 不返回逐项结果 | 一律 `async=0` |

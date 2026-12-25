@@ -44,6 +44,11 @@
 - **现象**：反复对已存在的目录 `create`，百度自动生成 `名字_20260925_192515` 这种副本（我们造出过 10 个）
 - **做法**：`rtype=0`（重名直接返回冲突），并把 `-8`（已存在）视为成功。
 
+### 8b. 官方 MCP `make_dir` 的 schema 写着“需要urlencode”，实测传编码会在根目录误建 `/%2F...` 文件夹
+- **现象**：按官方 `make_dir` schema 描述（`"创建文件夹的绝对路径，需要urlencode"`）传入 `%2F01-IC...%2F2025` 后，百度网盘在根目录 `/` 下直接建出一个字面量名为 `/%2F01-IC...%2F2025` 的空文件夹。
+- **原因**：`file_list` 确实要求 urlencode，但 `make_dir` 服务端内部不会对 `path` 先做解码，而是直接将其作为字面文件夹名并补前导 `/`，导致双重编码 / 字面量目录名。
+- **做法**：`make_dir` 必须直接传原始 UTF-8 路径（不要手动 urlencode）；同时 `src/bridge.mjs` 已内置双保险——在 `tools/list` 修正了 `make_dir.path` 的描述，并在 `tools/call(make_dir)` 时自动解码误编码的 `path`。
+
 ### 9. 官方 MCP 已移除 `file_move`，移动需直调 `xpan/filemanager`（且 `newname` 是"新文件名"）
 - **现象**：新版官方 MCP（22 工具版）移除了 `file_move` / `file_copy` / `file_rename`，调用会报 `tool 'file_move' not found`；另早前想把散文件收进「散文件/」文件夹时，误把文件夹名填进 `newname` 导致 **3 个文件被改名**
 - **原因**：`apply.mjs` 移动需直调开放平台 `xpan/file?method=filemanager&opera=move`；`filelist` 里 `dest` 是目标**文件夹**，`newname` 是该文件在目标下的**新名字**

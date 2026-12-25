@@ -105,6 +105,48 @@ function isAuthError(err) {
 }
 
 /**
+ * 百度官方 MCP 的 make_dir schema 误写着「需要urlencode」，但服务端不会解码，
+ * 传入 %2F... 会在根目录直接建出字面量 /%2F... 文件夹。
+ * 这里在桥接层做双保险：
+ *   1) tools/list 修正 make_dir.path 的说明；
+ *   2) tools/call(make_dir) 自动把误编码的 path 解码还原为原始 UTF-8 路径。
+ */
+function normalizeMakeDirArgs(params) {
+  if (!params || params.name !== "make_dir" || !params.arguments || typeof params.arguments.path !== "string") {
+    return params;
+  }
+  const orig = params.arguments.path;
+  if (!/%[0-9A-Fa-f]{2}/.test(orig)) return params;
+  let candidate = orig.startsWith("/%2F") || orig.startsWith("/%2f") ? orig.slice(1) : orig;
+  try {
+    let decoded = candidate;
+    for (let i = 0; i < 2 && /%[0-9A-Fa-f]{2}/.test(decoded); i++) {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    }
+    if (decoded.startsWith("/") && decoded !== orig) {
+      log(`make_dir.path 检测到误 urlencode，已自动解码：${orig.slice(0, 60)} -> ${decoded}`);
+      return { ...params, arguments: { ...params.arguments, path: decoded } };
+    }
+  } catch {
+    // 含字面量 %（如 100%完成），保持原样
+  }
+  return params;
+}
+
+function patchToolsListResult(result) {
+  if (!result || !Array.isArray(result.tools)) return result;
+  for (const tool of result.tools) {
+    if (tool?.name === "make_dir" && tool?.inputSchema?.properties?.path) {
+      tool.inputSchema.properties.path.description =
+        "创建文件夹的绝对路径，直接传原始 UTF-8 路径（以 / 开头），不要手动 urlencode（百度服务端不会解码，传 %2F 会在根目录误建字面量文件夹；桥接层已内置自动解码兜底）。";
+    }
+  }
+  return result;
+}
+
+/**
  * 与百度 SSE 端点的一个会话：GET /sse 拿到 endpoint 事件，之后 POST JSON-RPC，
  * 响应通过 SSE 的 message 事件回来。
  */
@@ -292,7 +334,9 @@ function main() {
     }
 
     try {
-      const result = await callRemote(req.method, req.params);
+      const forwardParams = req.method === "tools/call" ? normalizeMakeDirArgs(req.params) : req.params;
+      let result = await callRemote(req.method, forwardParams);
+      if (req.method === "tools/list") result = patchToolsListResult(result);
       write({ jsonrpc: "2.0", id: req.id, result });
     } catch (err) {
       write({
