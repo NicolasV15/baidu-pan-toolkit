@@ -1,8 +1,8 @@
 {
   "name": "baidu-pan",
   "displayName": "Baidu Pan Toolkit",
-  "description": "Organize Baidu Netdisk with a controllable 5-step pipeline (scan, map, plan, apply, verify), an opt-in safe recycle-bin tool (trash.mjs), and a zero-dependency stdio-to-SSE bridge for the latest 22-tool official MCP server.",
-  "version": "2.0.0",
+  "description": "All-in-one full-disk Baidu Netdisk toolkit (v3.0.0): enhanced MCP gateway (19 official cloud tools + 7 local native full-disk tools for upload/download/sharelink-download/move/copy/rename/read-text), unified CLI (src/pan.mjs) with 4-mode OAuth login & Agent memory backup, controllable 5-step organizing pipeline, and opt-in safe recycle-bin tool.",
+  "version": "3.0.0",
   "author": {
     "name": "NicolasV15",
     "url": "https://github.com/NicolasV15"
@@ -10,8 +10,9 @@
   "homepage": "https://github.com/NicolasV15/baidu-pan-toolkit",
   "repository": "https://github.com/NicolasV15/baidu-pan-toolkit",
   "suggestedPrompts": [
-    "帮我自检百度网盘 MCP 连接，并看看根目录有哪些文件和文件夹",
-    "扫描我的百度网盘，生成网盘地图（类型分布、大文件、重复文件）",
-    "帮我制定一份百度网盘归类整理方案，先别执行移动"
+    "检查我的百度网盘登录状态、空间容量，并看看根目录有哪些文件和文件夹",
+    "帮我一键登录授权百度网盘（或自检增强型 MCP 网关的所有工具）",
+    "把本地文件上传到百度网盘指定目录，或从网盘下载文件并读取其中的 PDF/MD 正文",
+    "扫描我的百度网盘全盘，生成网盘地图（类型分布、大文件、重复文件）并制定归类整理方案"
   ]
 }

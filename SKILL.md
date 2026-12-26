@@ -1,33 +1,66 @@
 ---
 name: baidu-pan-organizer
-description: 用一条可控流水线整理百度网盘——扫描全盘清单、生成「网盘地图」（类型/大文件/重复/最乱目录）、按用户配置产出归类方案、经用户确认后逐条移动并核对结果。当用户说「整理网盘 / 网盘太乱 / 把 XX 归类 / 找出重复文件 / 看看我网盘里有什么 / 网盘快满了」时使用。也可用于把网盘接进 AI 客户端（内置最新 22 工具版 stdio↔SSE 转接桥）。
+description: 百度网盘全盘大一统技能（v3.0.0，零外部 CLI 依赖）—— 覆盖日常全盘文件读写（上传/下载/分享下载/目录浏览/关键词·语义·正文·OCR 搜索/PDF·Word·PPT·Excel·TXT·MD 正文读取/移动/复制/重命名/建目录/分享与转存/查容量/VIP 入口/Agent 记忆备份恢复）、4 模式一键 OAuth 认证，以及可控五步大盘整理流水线与独立安全回收站。当用户提及「百度网盘 / 网盘 / 云盘 / 上传下载网盘 / 搜网盘文件 / 读网盘文档 / 整理网盘 / 找出重复文件 / 备份恢复记忆 / 网盘登录授权 / 网盘空间」时使用。
 ---
 
-# 百度网盘整理（baidu-pan-toolkit v2.0.0）
+# 百度网盘大一统工具箱（baidu-pan-toolkit v3.0.0）
 
-一条**可控**流水线，不是黑盒。核心承诺：**先看清 → 出方案给用户审 → 干跑 → 执行 → 核对**；日常整理永远不删除任何文件。
+**单一入口、全盘 `/` 作用域、零外部 `bdpan` CLI 依赖、原生支持 macOS / Linux / Windows。**
+内置「增强型 MCP 网关（19 官方云端工具 + 7 本地原生全盘增强工具）+ 大一统 CLI `src/pan.mjs` + 可控五步大盘整理流水线 + 独立安全回收站 `src/trash.mjs`」。
+
+---
 
 ## 一、铁律（违反即返工）
 
-1. **先方案后动手**：任何移动之前，必须先产出 `归类方案.md`（Markdown 表）给用户看，得到明确同意才能 `--go`。
-2. **默认干跑**：`apply.mjs` 和 `trash.mjs` 不加 `--go` 只打印计划。永远不要"顺手"加 `--go`。
-3. **拿不准就不动**：没命中任何规则的目录落 `defaultTo`（待确认），**绝不替用户猜**。
-4. **绝不擅自删除**：日常整理（`apply.mjs`）永不删除文件；如需将确认无误的空目录或重复副本移入百度网盘回收站，只能使用独立的 `src/trash.mjs`（默认干跑，硬保护 `/` 与 `/apps`，必须经用户逐条确认后才允许加 `--go`）。
-5. **重名宁可报错**：`ondup=fail`。**不要**用 `overwrite` / `newcopy` 掩盖冲突。
-6. **同步执行**：`async=0`。异步不返回逐项结果，日志会骗你。
-7. **核对要按文件 ID**：目录列表接口有缓存，只有 `filemetas` 查真实 `path` 才算数；"没报错"不等于成功。
-8. **token 不进仓库、不进对话历史**：只写在本地 `baidu-pan-mcp.env`（或客户端插件变量）。
+1. **先方案后动手（大盘整理）**：任何批量移动之前，必须先产出 `归类方案.md`（Markdown 表）给用户看，得到明确同意才能 `--go`。
+2. **默认干跑**：`apply.mjs`、`trash.mjs`、`memory restore` 不加 `--go` 只打印计划，永远不要“顺手”加 `--go`。
+3. **绝不擅自删除**：MCP 网关与日常整理（`apply.mjs`）永不暴露/调用删除接口。如需将用户确认的空目录或重复副本移入百度网盘回收站（可恢复），只能使用独立的 `src/trash.mjs`（或 `node src/pan.mjs trash ...`），先列出对象并取得用户明确确认后才允许加 `--go`；脚本硬保护 `/` 与 `/apps`。
+4. **重名宁可报错**：移动/复制/重命名/上传默认 `ondup=fail`，下载默认不覆盖本机同名文件；**不要**擅自用 `--overwrite` / `newcopy` 掩盖冲突（仅在用户明确确认覆盖目标后才可传 `--overwrite`）。
+5. **同步执行 + 权威核对**：批量移动一律 `async=0`，核对以 `verify.mjs`（`filemetas` 按 `fs_id` 查真实 `path`）为准；目录列表有缓存，“没报错”不等于成功。
+6. **不泄密、不刷内部 ID**：
+   - Token / `refresh_token` / `client_secret` 绝不进仓库、绝不在回复中明文回显，只落在本地 `baidu-pan-mcp.env`（`0600` 权限）。
+   - 面向用户汇报文件清单时，**默认隐藏原始 `fs_id`**（仅在用户明确索要时提供），优先展示文件名/路径/大小/修改时间，并原样附带 `[点击查看](链接)`（`return_markdown`）。
+7. **认证失败即停**：遇到 `token fail / errno -6 / 110 / 111 / 2003 / 401 / 403`，立即停止重试，引导用户通过 `node src/pan.mjs auth login` 重新授权。
 
-## 二、标准流程
+---
+
+## 二、能力路由（日常全盘操作 vs 大盘整理流水线）
+
+### 场景 A：日常全盘文件管理、检索、正文阅读、分享与传输
+优先使用增强型 MCP 工具（`src/bridge.mjs` 已自动接管并支持全盘 `/`），或直接调用大一统 CLI `node src/pan.mjs <子命令> --json`：
+
+| 需求 | 增强型 MCP 工具 | 大一统 CLI（支持全盘 `/`） |
+|---|---|---|
+| **查看目录 / 分类列表** | `file_list` / `file_doc_list` / `file_image_list` / `file_video_list` / `file_meta` | `node src/pan.mjs ls [目录]`、`meta <路径>` |
+| **关键词 / 语义 / OCR / 卡证搜** | `file_keyword_search` / `file_semantics_search` | `node src/pan.mjs search <词> [--semantic] [--ocr] [--card]` |
+| **文档正文内容搜索** | `file_semantics_search`（`sources: [11, 7]`） | `node src/pan.mjs search-content <词> [--dir /] [--file-types pdf,docx,...]` |
+| **读 TXT / MD / 代码正文** | `file_read_text`（本地原生直读） | `node src/pan.mjs read-text <路径>` 或 `get-content <路径>` |
+| **读 PDF / Word / PPT / Excel 正文** | `file_content_create` → `file_content_get` | `node src/pan.mjs get-content <路径...> [--page-start 1 --page-end 3] [--wait]` |
+| **上传本地文件/目录** | `file_upload`（≤4MB 单步，>4MB 4MB切片+秒传） | `node src/pan.mjs upload <本地> <网盘路径> [--overwrite]` |
+| **下载网盘文件/目录** | `file_download`（`.part` 原子写 + 断点续传） | `node src/pan.mjs download <网盘路径> <本地路径> [--overwrite]` |
+| **分享链接转存并下载** | `file_sharelink_download` | `node src/pan.mjs download <分享URL> <本地目录> [-p 提取码] [-t 转存目录]` |
+| **建分享 / 浏览分享 / 选转** | `file_sharelink_set` / `verify` / `list` / `transfer` / `taskquery` | `share` / `share-ls` / `transfer` |
+| **建目录 / 移动 / 复制 / 重命名** | `make_dir` / `file_move` / `file_copy` / `file_rename` | `mkdir` / `mv` / `cp` / `rename` |
+| **查账号 / 查容量 / 会员入口** | `user_info` / `get_quota` | `whoami` / `quota [--check-file <本地>]` / `vip` |
+| **Agent 记忆/工作区备份恢复** | — | `node src/pan.mjs memory backup\|list\|restore <ID> [--dir <目录>] [--go]` |
+
+> **会员入口约束**：用户询问开通/续费会员或空间扩容时，调用 `node src/pan.mjs vip --json`，同时原样给出移动端和电脑端两条官方收银台链接，不得编造价格或权益。
+
+---
+
+### 场景 B：大盘深度整理五步流水线（+ 可选安全回收站）
+
+当用户说「整理网盘 / 网盘太乱 / 扫描全盘 / 找出重复文件 / 网盘快满了」时，走标准五步流水线：
 
 ```bash
-# 0) 连接自检（第一次用、或报认证错误时；应返回最新 22 个官方 MCP 工具）
+# 0) 认证与连接体检
+node src/pan.mjs auth status
 node src/bridge.mjs --selftest
 
-# 1) 扫描（可中断，重跑自动续扫）
+# 1) 全盘扫描（可中断，重跑自动续扫）
 node src/scan.mjs --out-dir scan-out --limit 10000 --delay 45000
 
-# 2) 清洗与结构
+# 2) 清洗与地图分析
 node src/dedup.mjs            # 必须：翻页会重复抓，按 fs_id 去重
 node src/check-fsid.mjs       # 自检：确认同一 fs_id 不对应多个路径
 node src/structure.mjs        # 一级 → 二级结构
@@ -35,46 +68,53 @@ node src/analyze.mjs          # 网盘地图（类型/大文件/重复/命名问
 
 # 3) 配置分类规则（先和用户对一遍！）
 cp configs/classify.config.example.json classify.config.json
-node src/plan.mjs             # → scan-out/归类方案.md，把它读给用户听
+node src/plan.mjs             # → scan-out/归类方案.md，读给用户审
 
-# 4) 执行（用户点头之后）
+# 4) 执行（用户明确点头之后）
 node src/apply.mjs                                  # 干跑
-node src/apply.mjs --go --sync --batch 3 --gap 4000 # 真执行（直调 xpan/filemanager）
+node src/apply.mjs --go --sync --batch 3 --gap 4000 # 真执行（同步移动 + 留痕）
 
-# 5) 核对
-node src/verify.mjs           # 到位 / 还没动 / 落在别处
+# 5) 权威核对
+node src/verify.mjs           # 按 fs_id 判定：到位 / 还没动 / 落在别处
 
-# 6) 移入回收站（可选，仅在用户明确确认清单后执行）
-node src/trash.mjs --list scan-out/待删清单.txt             # 干跑
-node src/trash.mjs --list scan-out/待删清单.txt --go        # 真执行（移入网盘回收站，可恢复）
+# 6) 移入回收站（可选，仅在用户逐条确认清单后执行）
+node src/trash.mjs --list scan-out/待删清单.txt       # 干跑
+node src/trash.mjs --list scan-out/待删清单.txt --go  # 真执行（移入可恢复回收站）
 ```
 
-## 三、向用户汇报的格式
+---
 
-- **第一屏给现状表**：条目数、总体积、占地最大的目录、最乱的目录、重复量。
+## 三、认证与 4 模式一键 OAuth 引导
+
+遇到未登录或 Token 过期时，**立即停下来引导用户完成授权**，绝不盲目重试：
+
+```bash
+# 方式 1（零门槛默认）：自动拉官方最新体验 client_id → 开浏览器 → 复制地址栏自动从剪贴板捕获验真写入 .env
+node src/pan.mjs auth login
+
+# 方式 2（AI 对话非交互）：只输出最新授权链接给用户点击，用户把回调链接或 Token 给到后写入
+node src/pan.mjs auth login --print-url
+node src/pan.mjs auth set-token "<用户提供的完整回调URL或access_token>"
+
+# 方式 3（自建/企业应用零复制点链即得）：本地 127.0.0.1 回调服务器（有无 client_secret 均可）
+node src/pan.mjs auth login --mode callback --client-id <AppKey> [--client-secret <SecretKey>]
+
+# 方式 4（企业应用扫码零复制 + 永久自动续期）：Device Code 扫码自动轮询 + 保存 refresh_token
+node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <SecretKey>
+
+# 体检 / 刷新 / 注销
+node src/pan.mjs auth status
+node src/pan.mjs auth refresh
+node src/pan.mjs auth logout
+```
+
+---
+
+## 四、向用户汇报的格式
+
+- **第一屏给现状表（大盘整理）**：条目数、总体积、占地最大的目录、最乱的目录、确证重复 vs 疑似重复量。
 - **给方案时**：分组表（每组装什么、多少体积）+ 「拿不准清单」+ 需要他拍板的 2–3 件事。
-- **执行后**：到位多少 / 没动多少 / 需要他手动处理或确认移入回收站的项（空目录、重复副本、平台禁止移动的目录）。
-- 不要贴日志、不要贴原始 JSON。
-
-## 四、必须知道的坑（详见 docs/pitfalls.md）
-
-| 坑 | 正确做法 |
-|---|---|
-| 官方只有 SSE，多数客户端不认 | 用 `bridge.mjs` 转 stdio（适配最新 22 工具官方 MCP） |
-| `xpan/file?method=listall` 报 31064 | 用 `xpan/multimedia?method=listall&path=…&recursion=1` |
-| 翻页重复抓（实测 59.9 万 → 去重后 41.3 万） | `dedup.mjs` 按 fs_id 去重 |
-| `mkdir rtype=1` 造出 `名字_时间戳` 空壳 | 用 `rtype=0`，容忍"已存在" |
-| `make_dir` 官方 schema 误写"需要urlencode"，传编码会在根目录造出 `/%2F...` 空夹 | 直接传原始 UTF-8 路径，**不要手动 urlencode**（`bridge.mjs` 已加自动解码兜底） |
-| 官方 MCP 新版移除了 `file_move` | `apply.mjs` 已改为直调 `xpan/file?method=filemanager&opera=move` |
-| 移动接口的 `newname` 是**文件名** | 别把"目标文件夹"当 `newname`，否则文件被改名 |
-| `async=1` 不返回逐项结果 | 一律 `async=0` |
-| 目录列表有缓存，误判"没搬" | 核对用 `filemetas` 按 fs_id 查 path |
-| curl 里 `fsids=[1,2]` 被当通配 | 加 `-g` |
-| 限流 `errno 31034` | 页间隔 ≥ 45s；逐条重试；撞到就停下等 |
-| 个别目录平台禁止移动（`errno 445`） | 记入"需人工处理"，别硬试 |
-| 百度对多数文件返回**脱敏 md5** | 只有标准 32 位 md5 才算"确证重复"，其余标"疑似" |
-
-## 五、认证失败时
-
-`token fail / errno 2003 / 401 / 403` = 需要**用户本人**重新授权。正确做法：把授权链接给他、说清怎么做、**停下来等**；
-不要自动重试、不要刷新、不要"再试一次"。桥已内置：认证类失败会立即停止重试并明确报错。
+- **执行后**：到位多少 / 没动多少 / 需要人工处理或确认移入回收站的项（空目录、重复副本、平台禁止移动的目录）。
+- **日常操作回复**：列出实际落地路径、大小、必要摘要，并附带 `return_markdown`（`[点击查看](链接)`）；不要贴日志、不要贴原始 JSON、默认不打印 `fs_id`。
+- **建目录避坑**：调用官方 MCP `make_dir` 时直接传原始 UTF-8 路径，**不要手动 urlencode**（官方 schema 误写“需要 urlencode”，传 `%2F` 会在根目录建出字面量空夹；`bridge.mjs` 也已内置自动解码兜底）。
+- **macOS 代理 MITM 提示**：若本机开启 Surge/Charles 等 HTTPS MITM 代理导致 Node 报 `SELF_SIGNED_CERT_IN_CHAIN`，在命令前加 `NODE_OPTIONS=--use-system-ca`（Node 22+）或将 `*.baidu.com` 排除 MITM。

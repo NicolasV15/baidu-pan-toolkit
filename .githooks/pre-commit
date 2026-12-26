@@ -31,11 +31,13 @@ check() {
 }
 
 # --- 凭据 -------------------------------------------------------------------
-check '[0-9]{3}\.[0-9a-f]{32}\.[A-Za-z0-9_-]{15,}'                  '百度网盘 access token'
-check 'BAIDU_PAN_TOKEN[[:space:]]*=[[:space:]]*[A-Za-z0-9._-]{20,}'  '写死的 BAIDU_PAN_TOKEN'
-check 'gh[pousr]_[A-Za-z0-9]{20,}'                                  'GitHub token'
-check 'sk-[A-Za-z0-9]{20,}'                                         'API key (sk-...)'
-check '[0-9a-f]{64}'                                                '64 位疑似密钥'
+check '[0-9]{3}\.[0-9a-f]{32}\.[A-Za-z0-9_-]{15,}'                                '百度网盘 access token'
+check 'BAIDU_PAN_TOKEN[[:space:]]*=[[:space:]]*[A-Za-z0-9._-]{20,}'                '写死的 BAIDU_PAN_TOKEN'
+check 'BAIDU_PAN_REFRESH_TOKEN[[:space:]]*=[[:space:]]*[A-Za-z0-9._-]{20,}'        '写死的 BAIDU_PAN_REFRESH_TOKEN'
+check 'BAIDU_PAN_CLIENT_SECRET[[:space:]]*=[[:space:]]*[A-Za-z0-9._-]{16,}'        '写死的 BAIDU_PAN_CLIENT_SECRET'
+check 'gh[pousr]_[A-Za-z0-9]{20,}'                                                'GitHub token'
+check 'sk-[A-Za-z0-9]{20,}'                                                       'API key (sk-...)'
+check '[0-9a-f]{64}'                                                              '64 位疑似密钥'
 
 # --- 个人数据 ---------------------------------------------------------------
 check '[A-Za-z]:\\+Users\\+[A-Za-z0-9._-]+'               '个人 Windows 路径'
@@ -48,7 +50,7 @@ check 'kakayanjiahua[^-]'                                 '个人账号名' 'kak
 # --- 你的真实网盘数据（这几类文件一律不许进仓库）---------------------------
 for f in $files; do
   case "$f" in
-    scan-out/*|apply-log.jsonl|trash-log.jsonl|classify.config.json)
+    scan-out/*|apply-log.jsonl|trash-log.jsonl|classify.config.json|bdpan-inbox-moves.json)
       printf '\n[BLOCKED] 运行产物/真实清单不允许提交  (file: %s)\n' "$f"
       fail=1 ;;
   esac

@@ -20,168 +20,21 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { AUTH_ERRNOS, ensureValidToken } from "./lib/auth-store.mjs";
+import { McpSseClient } from "./lib/mcp-client.mjs";
+
 const CWD = process.cwd();
 const OUT = path.join(CWD, "scan-out");
 const LOG = path.join(CWD, "apply-log.jsonl");
 
-/** 永远不动的系统目录（百度自己的应用数据） */
-const SKIP = new Set(["/apps"]);
+/** 永远不动的系统目录（根目录与百度应用数据根目录本身） */
+const SKIP = new Set(["/", "/apps", "/apps/bdpan"]);
 
 function log(...a) {
   process.stderr.write(`[apply] ${a.join(" ")}\n`);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/** 找 token 文件：显式参数 → 环境变量 → 当前目录 → 脚本上一级目录 → 脚本同目录 */
-function findEnvFile(explicit) {
-  if (explicit) return explicit;
-  if (process.env.BAIDU_PAN_ENV_FILE) return process.env.BAIDU_PAN_ENV_FILE;
-  const candidates = [
-    path.join(CWD, "baidu-pan-mcp.env"),
-    path.join(HERE, "..", "baidu-pan-mcp.env"),
-    path.join(HERE, "baidu-pan-mcp.env"),
-  ];
-  for (const c of candidates) if (fs.existsSync(c)) return c;
-  return candidates[0];
-}
-
-function token(tokenFile) {
-  if (process.env.BAIDU_PAN_TOKEN) return process.env.BAIDU_PAN_TOKEN.trim();
-  const f = findEnvFile(tokenFile);
-  const txt = fs.readFileSync(f, "utf8");
-  const m = /BAIDU_PAN_TOKEN\s*=\s*(.+)/.exec(txt);
-  if (!m) throw new Error(`在 ${f} 里找不到 BAIDU_PAN_TOKEN`);
-  return m[1].trim();
-}
-
-// ── 极简 MCP(SSE) 客户端（与 bridge.mjs 同源逻辑，独立实现以免影响线上桥）──
-class McpSse {
-  constructor(url, token) {
-    this.url = url;
-    this.token = token;
-    this.endpoint = null;
-    this.pending = new Map();
-    this.nextId = 1;
-    this.abort = new AbortController();
-  }
-  async start() {
-    const u = new URL(this.url);
-    u.searchParams.set("access_token", this.token);
-    const res = await fetch(u.toString(), { headers: { Accept: "text/event-stream" }, signal: this.abort.signal });
-    if (!res.ok) throw new Error(`SSE HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-    let buf = "";
-    const sep = /\r?\n\r?\n/;
-    const feed = (chunk) => {
-      buf += chunk;
-      let m;
-      while ((m = sep.exec(buf)) !== null) {
-        const frame = buf.slice(0, m.index);
-        buf = buf.slice(m.index + m[0].length);
-        let event = "message";
-        const data = [];
-        for (const line of frame.split(/\r?\n/)) {
-          if (line.startsWith(":")) continue;
-          const i = line.indexOf(":");
-          const f = i === -1 ? line : line.slice(0, i);
-          let v = i === -1 ? "" : line.slice(i + 1);
-          if (v.startsWith(" ")) v = v.slice(1);
-          if (f === "event") event = v;
-          else if (f === "data") data.push(v);
-        }
-        const payload = data.join("\n");
-        if (event === "endpoint") this.endpoint = new URL(payload, this.url).toString();
-        else if (payload && event !== "ping") {
-          let msg;
-          try {
-            msg = JSON.parse(payload);
-          } catch {
-            continue;
-          }
-          if (msg.id !== undefined) {
-            const p = this.pending.get(msg.id);
-            if (p) {
-              this.pending.delete(msg.id);
-              msg.error ? p.reject(new Error(msg.error.message || JSON.stringify(msg.error))) : p.resolve(msg.result);
-            }
-          }
-        }
-      }
-    };
-    const dec = new TextDecoder();
-    (async () => {
-      try {
-        for await (const c of res.body) feed(dec.decode(c, { stream: true }));
-      } catch {}
-    })();
-    const deadline = Date.now() + 20_000;
-    while (!this.endpoint && Date.now() < deadline) await sleep(150);
-    if (!this.endpoint) throw new Error("没拿到 MCP 会话端点（token 可能无效）");
-  }
-  async rpc(method, params) {
-    const id = this.nextId++;
-    const body = JSON.stringify({ jsonrpc: "2.0", id, method, params });
-    const p = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new Error(`超时：${method}`));
-      }, 120_000);
-      this.pending.set(id, {
-        resolve: (v) => {
-          clearTimeout(timer);
-          resolve(v);
-        },
-        reject: (e) => {
-          clearTimeout(timer);
-          reject(e);
-        },
-      });
-    });
-    const r = await fetch(this.endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body });
-    if (!r.ok && r.status !== 202) {
-      let d = "";
-      try {
-        d = (await r.text()).slice(0, 200);
-      } catch {}
-      throw new Error(`POST ${r.status} ${d}`);
-    }
-    try {
-      await r.arrayBuffer();
-    } catch {}
-    return p;
-  }
-  async init() {
-    await this.rpc("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "baidu-pan-toolkit-apply", version: "2.0.0" } });
-    await fetch(this.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
-    })
-      .then((r) => r.arrayBuffer())
-      .catch(() => {});
-  }
-  async callTool(name, args) {
-    return this.rpc("tools/call", { name, arguments: args });
-  }
-  stop() {
-    try {
-      this.abort.abort();
-    } catch {}
-  }
-}
-
-/** 解析 tools/call 的返回：文本 JSON 包在 content[0].text 里 */
-function parseToolResult(res) {
-  const t = res?.content?.[0]?.text;
-  if (typeof t !== "string") return res;
-  try {
-    return JSON.parse(t);
-  } catch {
-    return { raw: t };
-  }
-}
 
 async function createDir(tok, dir) {
   const u = `https://pan.baidu.com/rest/2.0/xpan/file?method=create&access_token=${encodeURIComponent(tok)}`;
@@ -191,8 +44,6 @@ async function createDir(tok, dir) {
   const j = await r.json().catch(() => ({}));
   return j;
 }
-
-const AUTH_ERRNOS = new Set([-6, 110, 111, 2003]);
 
 /**
  * 批量移动文件/目录：直调开放平台 xpan/file?method=filemanager&opera=move
@@ -260,11 +111,13 @@ async function main() {
   const tokenFile = argv.includes("--token-file") ? argv[argv.indexOf("--token-file") + 1] : null;
   const keepList = argv.includes("--keep") ? String(argv[argv.indexOf("--keep") + 1]).split(",").map((s) => s.trim()).filter(Boolean) : [];
   const batchSize = argv.includes("--batch") ? Number(argv[argv.indexOf("--batch") + 1]) : 10;
-  const tok = token(tokenFile);
+  const tok = await ensureValidToken({ tokenFile });
   let moves;
   let kept = 0;
   if (listFile) {
-    moves = JSON.parse(fs.readFileSync(listFile, "utf8")).moves.map((m) => ({ from: m.from, to: m.to, bytes: m.bytes ?? 0, files: m.files ?? 0, note: "补做" }));
+    moves = JSON.parse(fs.readFileSync(listFile, "utf8"))
+      .moves.filter((m) => !SKIP.has(String(m.from || "").replace(/\/+$/, "") || "/"))
+      .map((m) => ({ from: m.from, to: m.to, bytes: m.bytes ?? 0, files: m.files ?? 0, note: "补做" }));
   } else {
     const p = loadPlan(keepList);
     moves = p.moves;
@@ -285,16 +138,18 @@ async function main() {
 
   if (verify) {
     log("核对模式：只列出目标父目录当前内容，不改动");
-    const cli = new McpSse("https://mcp-pan.baidu.com/sse", tok);
-    await cli.start();
-    await cli.init();
-    for (const p of sortedParents) {
-      const r = parseToolResult(await cli.callTool("file_list", { dir: encodeURIComponent(p), page: 1 }));
-      const list = r?.data?.list ?? [];
-      log(`${p} → ${list.length} 项：${list.slice(0, 8).map((x) => x.filename).join("、")}${list.length > 8 ? " …" : ""}`);
-      await sleep(700);
+    const cli = new McpSseClient(tok, { clientName: "baidu-pan-toolkit-apply", clientVersion: "3.0.0" });
+    await cli.connect();
+    try {
+      for (const p of sortedParents) {
+        const { parsed: r } = await cli.callTool("file_list", { dir: encodeURIComponent(p), page: 1 });
+        const list = r?.data?.list ?? [];
+        log(`${p} → ${list.length} 项：${list.slice(0, 8).map((x) => x.filename).join("、")}${list.length > 8 ? " …" : ""}`);
+        await sleep(700);
+      }
+    } finally {
+      cli.close();
     }
-    cli.stop();
     return;
   }
 

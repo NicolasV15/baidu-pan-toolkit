@@ -14,9 +14,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { ensureValidToken } from "./lib/auth-store.mjs";
 
 function log(...a) {
   process.stderr.write(`[verify] ${a.join(" ")}\n`);
@@ -33,28 +31,6 @@ function parseArgs(argv) {
   return o;
 }
 
-/** 找 token 文件：显式参数 → 环境变量 → 当前目录 → 脚本上一级目录 → 脚本同目录 */
-function findEnvFile(explicit) {
-  if (explicit) return explicit;
-  if (process.env.BAIDU_PAN_ENV_FILE) return process.env.BAIDU_PAN_ENV_FILE;
-  const candidates = [
-    path.join(process.cwd(), "baidu-pan-mcp.env"),
-    path.join(HERE, "..", "baidu-pan-mcp.env"),
-    path.join(HERE, "baidu-pan-mcp.env"),
-  ];
-  for (const c of candidates) if (fs.existsSync(c)) return c;
-  return candidates[0];
-}
-
-function token(opts) {
-  if (process.env.BAIDU_PAN_TOKEN) return process.env.BAIDU_PAN_TOKEN.trim();
-  const f = findEnvFile(opts.tokenFile);
-  const txt = fs.readFileSync(f, "utf8");
-  const m = /BAIDU_PAN_TOKEN\s*=\s*(.+)/.exec(txt);
-  if (!m) throw new Error(`在 ${f} 里找不到 BAIDU_PAN_TOKEN`);
-  return m[1].trim();
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function fileMetas(tok, fsids) {
@@ -69,7 +45,7 @@ async function fileMetas(tok, fsids) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const tok = token(opts);
+  const tok = await ensureValidToken({ tokenFile: opts.tokenFile });
   const movesFile = opts.movesFile || path.join(opts.inDir, "迁移清单.json");
   const plan = JSON.parse(fs.readFileSync(movesFile, "utf8"));
   const keep = new Set(plan.keep || []);

@@ -16,7 +16,22 @@
 
 ### 3. 认证失败时的自动重试是反模式
 - **现象**：token 过期后脚本无限退避重试，日志刷屏
-- **做法**：识别认证类错误（`auth fail` / `errno 2003` / `401` / `403`）→ **立即停止并明确报错**，把"需要人工重新授权"讲清楚。只有网络抖动才允许退避重试。
+- **做法**：识别认证类错误（`auth fail` / `errno -6 / 110 / 111 / 2003` / `401` / `403`）→ **立即停止并明确报错**，引导运行 `node src/pan.mjs auth login` 重新授权。只有网络抖动才允许退避重试。
+
+### 3.1 官方 22 工具 MCP 的 `file_upload` / `file_download` / `file_sharelink_download` 只是提示词壳子
+- **现象**：调用官方远端 MCP 的 `file_upload` 或 `file_download`，并不会真正传文件，而是返回一段 `upload_prompt`/`download_prompt` 文本，要求 Agent 让用户另装闭源 `bdpan` CLI 且限制在 `/apps/bdpan/` 内
+- **做法**：`src/bridge.mjs`（v3.0.0+）默认在网关层直接接管替换这 3 个工具，改由零依赖本地全盘引擎 `src/lib/transfer.mjs` 真实执行（支持全盘 `/` 与 Windows 原生），并补齐 `file_move` / `file_copy` / `file_rename` / `file_read_text`。
+
+### 3.2 官方个人体验 `client_id` 的 OAuth 限制
+- **现象**：拿官方 `baidu-netdisk/mcp` 公开的个人体验 `client_id` 传 `redirect_uri=http://127.0.0.1:.../callback` 会直接报 `redirect_uri_mismatch`；调 `oauth/2.0/token?grant_type=device_token` 不带 `client_secret` 会报 `invalid_request`
+- **做法**：
+  - 个人体验模式走 `redirect_uri=oob`：`src/auth.mjs` 自动拉取最新官方体验 `client_id` → 自动打开浏览器 → 后台剪贴板自动捕获，用户复制地址栏即可自动验真写入 `.env`（`0600`）。
+  - 企业/自建应用（有 `client_id` + `client_secret` 或登记了本地回调）支持 `--mode device` 扫码零复制轮询 + `refresh_token` 自动续期，以及 `--mode callback` 本地 `127.0.0.1` 回调零复制授权。
+
+### 3.3 macOS 开启 Surge / Charles 等 HTTPS MITM 代理时 Node 报 `SELF_SIGNED_CERT_IN_CHAIN`
+- **现象**：`curl` 正常，但 `node` 请求 `pan.baidu.com` 报 `TypeError: fetch failed [cause]: self-signed certificate in certificate chain`
+- **原因**：Node 默认使用内置 Mozilla CA 列表，不信任系统钥匙串里安装的代理根证书
+- **做法**：Node 22+ 在命令前加 `NODE_OPTIONS=--use-system-ca`，或在代理规则里将 `*.baidu.com` 排除 HTTPS 解密（MITM）。
 
 ## 二、数据层（扫描 / 统计）
 

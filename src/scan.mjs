@@ -12,30 +12,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { ensureValidToken } from "./lib/auth-store.mjs";
 
 function log(...a) {
   process.stderr.write(`[scan] ${a.join(" ")}\n`);
-}
-
-function readEnvFile(p) {
-  const out = {};
-  let txt;
-  try {
-    txt = fs.readFileSync(p, "utf8");
-  } catch {
-    return out;
-  }
-  for (const line of txt.split(/\r?\n/)) {
-    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
-    if (!m) continue;
-    let v = m[2].trim();
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
-    out[m[1]] = v;
-  }
-  return out;
 }
 
 function parseArgs(argv) {
@@ -120,9 +100,11 @@ async function listAllWithRateLimit(opts, { token, start }) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const token = process.env.BAIDU_PAN_TOKEN || readEnvFile(findEnvFile()).BAIDU_PAN_TOKEN;
-  if (!token) {
-    log("缺少 BAIDU_PAN_TOKEN（看 baidu-pan-mcp.env）");
+  let token;
+  try {
+    token = await ensureValidToken();
+  } catch (err) {
+    log(err.message);
     process.exit(2);
   }
 
@@ -219,17 +201,3 @@ main().catch((err) => {
   log("失败：", err.stack || err.message);
   process.exit(1);
 });
-
-
-/** 找 token 文件：显式参数 → 环境变量 → 当前目录 → 脚本上一级目录 → 脚本同目录 */
-function findEnvFile(explicit) {
-  if (explicit) return explicit;
-  if (process.env.BAIDU_PAN_ENV_FILE) return process.env.BAIDU_PAN_ENV_FILE;
-  const candidates = [
-    path.join(process.cwd(), "baidu-pan-mcp.env"),
-    path.join(HERE, "..", "baidu-pan-mcp.env"),
-    path.join(HERE, "baidu-pan-mcp.env"),
-  ];
-  for (const c of candidates) if (fs.existsSync(c)) return c;
-  return candidates[0];
-}
