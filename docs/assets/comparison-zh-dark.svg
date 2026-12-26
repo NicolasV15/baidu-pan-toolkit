@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="comparison-title-zh-dark comparison-desc-zh-dark">
+  <title id="comparison-title-zh-dark">官方双套割裂工具 vs baidu-pan-toolkit v3.0.0 全盘大一统对比</title>
+  <desc id="comparison-desc-zh-dark">对比官方 bdpan CLI 沙箱与官方远程 SSE MCP 壳子工具，与 baidu-pan-toolkit v3.0.0 全盘直管、26 工具增强 MCP 网关、原生传输、4 模式 OAuth 及五步整理流水线。</desc>
+  <defs>
+    <linearGradient id="canvas-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090D16"/>
+      <stop offset="100%" stop-color="#0D1322"/>
+    </linearGradient>
+    <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <radialGradient id="glow-a" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-b" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#94A3B8" fill-opacity="0.08"/>
+    </pattern>
+    <clipPath id="canvas-clip">
+      <rect x="0.5" y="0.5" width="1199" height="499" rx="20"/>
+    </clipPath>
+    
+  </defs>
+
+  <g clip-path="url(#canvas-clip)">
+    <rect width="1200" height="500" fill="url(#canvas-bg)"/>
+    <rect width="1200" height="500" fill="url(#dot-grid)"/>
+    
+    <circle cx="960" cy="70" r="280" fill="url(#glow-a)"/>
+    <circle cx="220" cy="450" r="260" fill="url(#glow-b)"/>
+
+    <!-- Header -->
+    <text x="48" y="54" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="25" font-weight="800" fill="#F8FAFC">为什么一个工具箱就能彻底取代官方双套割裂工具</text>
+    <text x="48" y="82" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#94A3B8">告别 /apps/bdpan/ 沙箱锁死与提示词壳子，单 Token 直管全盘根目录 /</text>
+
+    <!-- Left Panel: Official Split Stack -->
+    <rect x="48" y="106" width="492" height="354" rx="18" fill="#131C2E" stroke="#E11D48" stroke-opacity="0.45" stroke-width="1.3"/>
+    
+    <g>
+      <rect x="68" y="122" width="210" height="28" rx="14" fill="#3D1120" stroke="#E11D48" stroke-width="1.1"/>
+      <g transform="translate(77,128)" fill="none" stroke="#FECDD3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.2 7 V5 a2.8 2.8 0 0 1 5.6 0 v2"/></g>
+      <text x="100" y="140.2" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#FECDD3" text-anchor="start">官方现状 · 两套割裂方案</text>
+    </g>
+
+    <!-- Left Sub-card 1 -->
+    <g transform="translate(68, 166)">
+      <rect x="0" y="0" width="452" height="130" rx="14" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+      <text x="16" y="28" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">官方 bdpan CLI / baidu-drive Skill</text>
+      <line x1="16" y1="39" x2="436" y2="39" stroke="#1E293B" stroke-width="1"/>
+      
+      <g transform="translate(0, 49)">
+        <g transform="translate(16,0)" fill="none" stroke="#FECDD3" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></g>
+        <text x="40" y="13" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.8" fill="#CBD5E1">操作范围锁死在 /apps/bdpan/ 沙箱，无法管理存量目录</text>
+      </g>
+      <g transform="translate(0, 77)">
+        <g transform="translate(16,0)" fill="none" stroke="#FECDD3" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></g>
+        <text x="40" y="13" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.8" fill="#CBD5E1">闭源 Go 二进制，缺少 Windows 原生支持</text>
+      </g>
+      <g transform="translate(0, 105)">
+        <g transform="translate(16,0)" fill="none" stroke="#FECDD3" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></g>
+        <text x="40" y="13" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.8" fill="#CBD5E1">无原生 MCP 协议，无大盘深度整理与安全回收站</text>
+      </g>
+    </g>
+
+    <!-- Left Sub-card 2 -->
+    <g transform="translate(68, 312)">
+      <rect x="0" y="0" width="452" height="130" rx="14" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+      <text x="16" y="28" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14.5" font-weight="700" fill="#F8FAFC">官方远程 SSE MCP（22 工具）</text>
+      <line x1="16" y1="39" x2="436" y2="39" stroke="#1E293B" stroke-width="1"/>
+      
+      <g transform="translate(0, 49)">
+        <g transform="translate(16,0)" fill="none" stroke="#FECDD3" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></g>
+        <text x="40" y="13" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.8" fill="#CBD5E1">仅提供远端 SSE，大量 stdio 客户端无法直接接入</text>
+      </g>
+      <g transform="translate(0, 77)">
+        <g transform="translate(16,0)" fill="none" stroke="#FECDD3" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></g>
+        <text x="40" y="13" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.8" fill="#CBD5E1">已下线 file_move / file_copy / file_rename</text>
+      </g>
+      <g transform="translate(0, 105)">
+        <g transform="translate(16,0)" fill="none" stroke="#FECDD3" stroke-width="2" stroke-linecap="round"><path d="M4 4 L12 12 M12 4 L4 12"/></g>
+        <text x="40" y="13" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.8" fill="#CBD5E1">upload / download / sharelink 仅为提示词壳子，诱导装 CLI</text>
+      </g>
+    </g>
+
+    <!-- Center Upgrade Connector -->
+    <g transform="translate(550, 232)">
+      <path d="M4 50 H76" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+      <path d="M66 41 L78 50 L66 59" fill="none" stroke="#818CF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="6" y="10" width="70" height="26" rx="13" fill="#0C2A45" stroke="#0284C7" stroke-width="1.1"/>
+      <text x="41" y="27" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="11.5" font-weight="700" fill="#7DD3FC" text-anchor="middle">v3.0.0</text>
+      <text x="41" y="78" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#94A3B8" text-anchor="middle">合而为一</text>
+    </g>
+
+    <!-- Right Panel: baidu-pan-toolkit v3.0.0 -->
+    <rect x="640" y="106" width="528" height="354" rx="18" fill="#101E36" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="1.5"/>
+    
+    <g>
+      <rect x="656" y="122" width="286" height="28" rx="14" fill="#06372C" stroke="#10B981" stroke-width="1.1"/>
+      <g transform="translate(665,128)" fill="none" stroke="#6EE7B7" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8 L3.5 8.8 H8 L7 14.2 L12.5 7.2 H8 Z"/></g>
+      <text x="688" y="140.2" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#6EE7B7" text-anchor="start">baidu-pan-toolkit v3.0.0 · 全盘大一统</text>
+    </g>
+
+    
+      <g transform="translate(656, 166)">
+        <rect x="0" y="0" width="496" height="50" rx="12" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+        <rect x="12" y="13" width="24" height="24" rx="7" fill="#06372C" stroke="#10B981" stroke-width="1"/>
+        <g transform="translate(16,17)" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 L6.5 11.6 L13 4.8"/></g>
+        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#F8FAFC">全盘根目录 / 直管</text>
+        <rect x="424" y="6" width="60" height="20" rx="10" fill="#0C2A45" stroke="#0284C7" stroke-width="1"/>
+        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#7DD3FC" text-anchor="middle">Root /</text>
+        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.6" fill="#94A3B8">存量目录与日常文件读写统一覆盖，彻底打破 /apps/bdpan/ 沙箱</text>
+      </g>
+      <g transform="translate(656, 224)">
+        <rect x="0" y="0" width="496" height="50" rx="12" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+        <rect x="12" y="13" width="24" height="24" rx="7" fill="#06372C" stroke="#10B981" stroke-width="1"/>
+        <g transform="translate(16,17)" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 L6.5 11.6 L13 4.8"/></g>
+        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#F8FAFC">26 个真可用增强型 MCP 工具</text>
+        <rect x="424" y="6" width="60" height="20" rx="10" fill="#0C2A45" stroke="#0284C7" stroke-width="1"/>
+        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#7DD3FC" text-anchor="middle">19 + 7</text>
+        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.6" fill="#94A3B8">透明保留 19 官方云端工具 + 本地原生接管/补齐 7 个全盘工具</text>
+      </g>
+      <g transform="translate(656, 282)">
+        <rect x="0" y="0" width="496" height="50" rx="12" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+        <rect x="12" y="13" width="24" height="24" rx="7" fill="#06372C" stroke="#10B981" stroke-width="1"/>
+        <g transform="translate(16,17)" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 L6.5 11.6 L13 4.8"/></g>
+        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#F8FAFC">零依赖原生传输与全能正文阅读</text>
+        <rect x="424" y="6" width="60" height="20" rx="10" fill="#0C2A45" stroke="#0284C7" stroke-width="1"/>
+        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#7DD3FC" text-anchor="middle">0 Deps</text>
+        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.6" fill="#94A3B8">4MB 切片秒传 · .part 断点续传 · PDF/Office 异步解析 · OCR/MD 直读</text>
+      </g>
+      <g transform="translate(656, 340)">
+        <rect x="0" y="0" width="496" height="50" rx="12" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+        <rect x="12" y="13" width="24" height="24" rx="7" fill="#06372C" stroke="#10B981" stroke-width="1"/>
+        <g transform="translate(16,17)" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 L6.5 11.6 L13 4.8"/></g>
+        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#F8FAFC">4 模式合一 OAuth 与通用记忆备份</text>
+        <rect x="424" y="6" width="60" height="20" rx="10" fill="#0C2A45" stroke="#0284C7" stroke-width="1"/>
+        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#7DD3FC" text-anchor="middle">4 Modes</text>
+        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.6" fill="#94A3B8">动态 client_id 剪贴板捕获 · 本地回调 · Device 扫码续期 · 任意目录备份</text>
+      </g>
+      <g transform="translate(656, 398)">
+        <rect x="0" y="0" width="496" height="50" rx="12" fill="#0F1624" stroke="#243247" stroke-width="1.1"/>
+        <rect x="12" y="13" width="24" height="24" rx="7" fill="#06372C" stroke="#10B981" stroke-width="1"/>
+        <g transform="translate(16,17)" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 L6.5 11.6 L13 4.8"/></g>
+        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#F8FAFC">独有五步大盘整理 + 独立安全回收站</text>
+        <rect x="424" y="6" width="60" height="20" rx="10" fill="#0C2A45" stroke="#0284C7" stroke-width="1"/>
+        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#7DD3FC" text-anchor="middle">5-Step</text>
+        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.6" fill="#94A3B8">41.3 万条目实测 · 先审后动 · fs_id 权威核对 · trash.mjs 隔离可控</text>
+      </g>
+  
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="498.5" rx="19.5" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+</svg>

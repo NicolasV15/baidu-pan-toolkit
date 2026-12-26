@@ -1,117 +1,172 @@
 <div align="center">
-  <img src="docs/banner.png" alt="百度网盘工具箱" width="100%">
-  <br/>
-  <h1>百度网盘工具箱 · Baidu Pan Toolkit</h1>
-  <p><b>一个大一统 Skill + 零依赖全盘 CLI + 增强型 MCP 网关 + 可控五步大盘整理流水线。</b><br/>
-  100% 覆盖并全面超越官方 <code>bdpan</code> CLI（突破 <code>/apps/bdpan/</code> 沙箱直管全盘 <code>/</code>，无需再装外部 CLI 或第二个 Skill），自带 4 模式一键 OAuth 授权与安全回收站。</p>
 
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-3DA639?style=flat-square"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v3.0.0-2563EB?style=flat-square">
-  <img alt="Node" src="https://img.shields.io/badge/Node-%E2%89%A518-339933?style=flat-square&logo=node.js&logoColor=white">
-  <img alt="deps" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
-  <img alt="MCP" src="https://img.shields.io/badge/Enhanced_MCP-26_tools-0EA5E9?style=flat-square">
-  <img alt="safety" src="https://img.shields.io/badge/%E6%95%B4%E7%90%86%E4%B8%8D%E5%88%A0-%E5%9B%9E%E6%94%B6%E7%AB%99%E7%8B%AC%E7%AB%8B%E5%8F%AF%E6%8E%A7-10B981?style=flat-square">
-  <a href="../../pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-FB7185?style=flat-square"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-zh-light.svg">
+  <img alt="百度网盘工具箱 Baidu Pan Toolkit v3.0.0：全盘 CLI、26 工具增强型 MCP 网关、4 模式 OAuth 与五步整理流水线" src="docs/assets/hero-zh-light.svg" width="1200" height="400">
+</picture>
+
+<br/>
+
+<h1>百度网盘工具箱 · Baidu Pan Toolkit</h1>
+
+<p>
+  <strong>一个大一统 Skill · 零依赖全盘 CLI · 26 工具增强型 MCP 网关 · 五步可控大盘整理流水线</strong><br/>
+  突破官方 <code>/apps/bdpan/</code> 沙箱直管全盘根目录 <code>/</code>，全平台零 npm 依赖原生运行。
+</p>
+
+<p>
+  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.0" src="https://img.shields.io/badge/version-v3.0.0-2563EB?style=flat-square"></a>
+  <img alt="Node 18+" src="https://img.shields.io/badge/Node-%E2%89%A518-059669?style=flat-square&logo=node.js&logoColor=white">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
+  <img alt="Enhanced MCP 26 tools" src="https://img.shields.io/badge/MCP_Gateway-26_tools-0284C7?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square"></a>
+</p>
+
+<p>
+  <strong>中文</strong> · <a href="README.en.md">English</a>
+  &nbsp;|&nbsp;
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#ai-客户端接入">客户端接入</a> ·
+  <a href="#日常全盘-cli">全盘 CLI</a> ·
+  <a href="#增强型-mcp-网关架构">MCP 架构</a> ·
+  <a href="#大盘深度治理五步可控流水线">五步治理</a> ·
+  <a href="#安全与边界">安全边界</a>
+</p>
+
 </div>
 
-> **来源与致谢**：本项目基于原作者 [@kakayanjiahua-star](https://github.com/kakayanjiahua-star) 开源的 [baidu-pan-organizer](https://github.com/kakayanjiahua-star/baidu-pan-organizer)（MIT License）演进改版而来，衷心感谢原作者奠定的流水线架构、转接桥实现与实测踩坑总结！现以 **`baidu-pan-toolkit` (`v3.0.0`)** 独立持续维护，已演进为覆盖「日常全盘文件读写 + 增强型 MCP 网关 + 4 模式一键 OAuth + 大盘五步整理流水线」的大一统工具箱。
->
-> English documentation: [README.en.md](README.en.md)
-
 ---
 
-## 这是什么：为什么一个工具箱就能彻底取代官方 `bdpan` + 远程 MCP？
+## 为什么选择 `baidu-pan-toolkit`
 
-百度网盘官方把能力拆成了两套割裂的工具：
-- **官方远程 SSE MCP（22 工具）**：不支持 stdio；移除了 `file_move` / `file_copy` / `file_rename`；而且其中的 `file_upload` / `file_download` / `file_sharelink_download` **只是文本提示词壳子**，会诱导 AI 让你去装另一个闭源 CLI。
-- **官方 `bdpan` CLI / `baidu-drive` Skill**：闭源二进制，所有文件操作被锁死在 **`/apps/bdpan/`** 沙箱内，动不了你网盘里的存量文件，且暂不支持 Windows 原生。
+百度网盘官方能力分散在闭源沙箱 CLI（仅限 `/apps/bdpan/`、缺 Windows 原生支持）与远程 SSE MCP（不支持 stdio、移除了移动/复制/重命名，且上传/下载退化为诱导装 CLI 的提示词壳子）之间。`baidu-pan-toolkit v3.0.0` 用一套零依赖 Node.js 内核将全部能力合而为一，单 Token 直管全盘根目录 `/`。
 
-**`baidu-pan-toolkit v3.0.0` 把所有能力合而为一，零 npm 依赖、全平台（macOS / Linux / Windows 原生）、单 Token 直管全盘 `/`：**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/comparison-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/comparison-zh-light.svg">
+  <img alt="官方双套割裂方案（bdpan 沙箱与远程 SSE MCP 壳子）与 baidu-pan-toolkit v3.0.0 全盘大一统能力对比" src="docs/assets/comparison-zh-light.svg" width="1200" height="500">
+</picture>
 
-| 维度 | 官方 `bdpan` CLI | `baidu-pan-toolkit` v3.0.0（大一统） |
+<details>
+<summary><strong>展开逐项能力对比表（无障碍纯文本版）</strong></summary>
+
+| 维度 | 官方 `bdpan` CLI / 远程 MCP | `baidu-pan-toolkit` v3.0.0 |
 |---|---|---|
-| **操作范围** | 仅 `/apps/bdpan/` 沙箱 | **全盘根目录 `/`**（存量 + 日常一网打尽） |
-| **本地上传 / 下载 / 分享直下** | 依赖闭源 Go 二进制，无 Windows 原生 | **零依赖 Node 原生实现**（≤4MB 单步、>4MB 4MB 切片 + 秒传、`.part` 原子写 + `Range` 断点续传、支持目录与全盘分享转存直下） |
-| **检索与文档正文阅读** | 仅限沙箱内 | **全盘 `/`**：关键词、语义、**文档正文关键词**、**图片 OCR 搜字**、卡证/音视频向量搜；PDF/Word/PPT/Excel 异步解析（`--wait` 一步拿正文 + 自动拉取超 2 万字链）+ **TXT/MD/代码同步直读** |
-| **移动 / 复制 / 重命名 / 建目录** | 仅限沙箱内 | **全盘 `xpan/filemanager`** 同步执行（`async=0`、`ondup=fail`、硬保护 `/` 与 `/apps`），同时注入进 MCP 网关与 CLI |
-| **AI 客户端接入（MCP）** | 无原生 MCP | **增强型 MCP 网关（`src/bridge.mjs`）**：透明保留 19 个官方云端工具 + 本地原生接管/补齐 7 个全盘工具（共 **26 个真可用工具**，绝不暴露删除接口；支持 `--passthrough` 纯净模式） |
-| **Agent 记忆备份与恢复** | 仅 4 款 Claw + 仅 `/apps/bdpan/` | `pan memory` 兼容 Claw **且支持任意本地工作区目录** + 任意云端路径 + 恢复前自动本地快照防丢 |
-| **大盘深度治理（独有）** | ❌ 无 | **五步可控流水线**（十万级全盘断点续扫 → `fs_id` 去重 → 网盘地图 → 配置归类 → 干跑/同步搬家 → `fs_id` 权威核对）+ **独立安全回收站 `trash.mjs`** |
+| **操作范围** | 仅 `/apps/bdpan/` 沙箱 | **全盘根目录 `/`**（存量目录与日常文件统一直管） |
+| **本地传输与分享直下** | 闭源 Go 二进制，无 Windows 原生；MCP 仅提示词壳子 | **零依赖 Node 原生实现**：≤4MB 单步 / >4MB 4MB 切片 + 秒传、`.part` 原子写 + `Range` 断点续传、支持目录与全盘分享直下 |
+| **检索与文档正文阅读** | CLI 受限沙箱；无纯文本同步直读 | **全盘 `/`** 关键词 / 语义 / **文档正文** / **图片 OCR** / 卡证音视频搜；PDF/Office 异步解析（`--wait` 自动拉取长文链）+ **TXT/MD/代码同步直读** |
+| **移动 / 复制 / 重命名** | 官方远程 MCP 已移除 | **全盘 `xpan/filemanager`** 同步执行（`async=0`、`ondup=fail`、硬保护 `/` 与 `/apps`），同时注入 MCP 与 CLI |
+| **AI 客户端接入（MCP）** | 仅远端 SSE，缺本地全盘工具 | **增强型 stdio MCP 网关（26 工具）**：19 官方云端工具 + 7 本地原生全盘工具，零删除接口；支持 `--passthrough` 纯净模式 |
+| **Agent 记忆备份恢复** | 仅 4 款 Claw 且限 `/apps/bdpan/` | `pan memory` 兼容 Claw 且**支持任意本地工作区目录**与任意云端路径，恢复前自动本地快照防丢 |
+| **大盘深度治理（独有）** | 无 | **五步可控流水线**（断点续扫 → `fs_id` 去重 → 网盘地图 → 人工审方案 → 同步留痕搬家 → `fs_id` 权威核对）+ **独立安全回收站 `trash.mjs`** |
+
+</details>
 
 ---
 
-## 快速开始（3 分钟上手）
+## 快速开始
+
+仅需 **Node.js >= 18**，零外部依赖，无需 `npm install`：
 
 ```bash
 git clone https://github.com/NicolasV15/baidu-pan-toolkit.git
 cd baidu-pan-toolkit
-node --version   # 需要 Node >= 18，零依赖，不用 npm install
+node --version
 ```
 
-### ① 4 模式一键 OAuth 授权（无需手拼链接或手改 `.env`）
+### 1. 一键 OAuth 授权
+
+个人用户零门槛推荐直接运行交互登录：自动从官方拉取最新体验 `client_id` 并打开浏览器，点击「授权」后复制地址栏链接（macOS `⌘L` → `⌘C`，Windows `Ctrl+L` → `Ctrl+C`），终端会自动从剪贴板捕获、验真并写入 `0600` 权限的 `baidu-pan-mcp.env`：
 
 ```bash
-# 方式 A（推荐，个人用户零门槛）：
-# 自动从官方 baidu-netdisk/mcp 拉取最新有效体验 client_id → 自动打开浏览器
-# 点「授权」后在地址栏按 ⌘L → ⌘C（Win: Ctrl+L → Ctrl+C），终端自动从剪贴板捕获、验真并写入 .env（0600）
-node src/pan.mjs auth login
+node src/pan.mjs auth login    # 推荐：动态官方 client_id + 剪贴板自动捕获
+node src/pan.mjs auth status   # 一键体检：账号 / VIP / 容量 / Token 有效期
+```
 
-# 方式 B（已有 Token / 回调链接直接填入）：
+<details>
+<summary><strong>查看其余 3 种 OAuth 授权模式（直接填 Token / 本地回调 / 企业扫码自动续期）</strong></summary>
+
+```bash
+# 方式 B：已有 access_token 或完整回调 URL 直接验真落盘
 node src/pan.mjs auth set-token "<access_token或完整回调URL>"
 
-# 方式 C（自建应用零复制点链即得）：本地 127.0.0.1 回调服务器（有/无 client_secret 均可）
+# 方式 C：自建应用本地 127.0.0.1 回调服务器（零复制，有/无 client_secret 均可）
+# 需先在百度开放平台应用回调地址中登记 http://127.0.0.1:18923/callback（端口可用 --port 自定义）
 node src/pan.mjs auth login --mode callback --client-id <AppKey> [--client-secret <SecretKey>]
 
-# 方式 D（企业应用扫码零复制 + 永久自动续期）：Device Code 扫码自动轮询并保存 refresh_token
+# 方式 D：企业应用 Device Code 扫码自动轮询 + refresh_token 自动续期
 node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <SecretKey>
-
-# 一键体检（账号 / VIP / 容量 / Token 剩余有效期 / 自动续期状态）
-node src/pan.mjs auth status
 ```
 
-> **提示**：如果你在 macOS 上开启了 Surge / Charles 等 HTTPS MITM 代理导致 Node 报 `SELF_SIGNED_CERT_IN_CHAIN`，在命令前加上 `NODE_OPTIONS=--use-system-ca`（Node 22+）或将 `*.baidu.com` 排除 MITM 即可。
+</details>
 
-### ② 接进你的 AI 客户端（一个插件 / 一个 Skill 全部搞定）
+> [!TIP]
+> 若你在 macOS 上开启了 Surge / Charles 等 HTTPS MITM 代理导致 Node 报 `SELF_SIGNED_CERT_IN_CHAIN`，可在命令前加 `NODE_OPTIONS=--use-system-ca`（Node 22+），或将 `*.baidu.com` 排除 MITM。
 
-| 客户端 | 怎么接 |
+### 2. AI 客户端接入
+
+<a id="ai-客户端接入"></a>
+
+| 客户端 | 接入方式 |
 |---|---|
-| **Antigravity** | **方式 A（推荐，MCP + 大一统 Skill 一起装）**：在仓库根目录执行 `agy plugin install .`（或复制到 `~/.gemini/config/plugins/baidu-pan/`），启用即可<br/>**方式 B（仅手动配 MCP）**：把 [`configs/antigravity.mcp.json`](configs/antigravity.mcp.json) 并进 `~/.gemini/config/mcp_config.json` |
-| **Cursor / Cline** | 把 [`configs/cursor.mcp.json`](configs/cursor.mcp.json) 并进 `mcp.json`，把 [`SKILL.md`](SKILL.md) 放入技能目录 |
-| **Claude Desktop** | 把 [`configs/claude_desktop_config.json`](configs/claude_desktop_config.json) 并进 `claude_desktop_config.json` |
-| **DSH / DeepSeek Harness** | 把 [`configs/dsh.cordis.patch.yml`](configs/dsh.cordis.patch.yml) 贴进 `cordis.patch.yml`，把 [`SKILL.md`](SKILL.md) 放进 `$DSH_HOME/skills/` |
+| **Antigravity（推荐）** | 仓库根目录执行 `agy plugin install .`（一体化安装 26 工具 MCP 网关 + 大一统 Skill），或合并 [`configs/antigravity.mcp.json`](configs/antigravity.mcp.json) |
+| **Cursor / Cline** | 合并 [`configs/cursor.mcp.json`](configs/cursor.mcp.json) 至 `mcp.json`，将 [`SKILL.md`](SKILL.md) 放入技能目录 |
+| **Claude Desktop** | 合并 [`configs/claude_desktop_config.json`](configs/claude_desktop_config.json) 至 `claude_desktop_config.json` |
+| **其他（DSH 等）** | 展开下方折叠区查看配置路径 |
 
-自检增强型 MCP 网关（展示 19 个官方云端工具 + 7 个本地原生全盘工具 = **26 个工具**）：
+> [!NOTE]
+> **凭据模式区别**：Antigravity 插件内置 [`mcp_config.json`](mcp_config.json) 通过环境变量注入 `BAIDU_PAN_TOKEN`，且环境变量优先级高于 `--token-file`（会跳过文件模式下的 `refresh_token` 自动续期）。若需启用 Device Code 自动续期，请先撤掉环境变量 `BAIDU_PAN_TOKEN` 注入，再参考 `configs/*.mcp.json` 通过 `--token-file .../baidu-pan-mcp.env` 加载凭据文件。
+
+<details>
+<summary><strong>DSH / DeepSeek Harness 接入配置</strong></summary>
+
+将 [`configs/dsh.cordis.patch.yml`](configs/dsh.cordis.patch.yml) 合并至 `cordis.patch.yml`，并将 [`SKILL.md`](SKILL.md) 放入 `$DSH_HOME/skills/`。
+
+</details>
+
+### 3. 自检增强型 MCP 网关
 
 ```bash
-node src/bridge.mjs --selftest                # 增强全盘网关模式（默认）
-node src/bridge.mjs --selftest --passthrough  # 纯净透传官方原始 22 工具
+node src/bridge.mjs --selftest                # 增强全盘模式：19 官方云端 + 7 本地原生 = 26 工具
+node src/bridge.mjs --selftest --passthrough  # 透传官方原始 22 工具（仍保留 make_dir 路径编码防错修正）
 ```
 
 ---
 
-## 日常全盘 CLI 速查（`src/pan.mjs`，全部支持 `--json`）
+## 日常全盘 CLI
+
+`src/pan.mjs` 完整覆盖并超越官方 `bdpan` CLI，除 `trash`（透传至 `src/trash.mjs`）外其余命令均支持 `--json` 机器输出。以下为最高频日常操作：
 
 ```bash
-# 账户与容量
+node src/pan.mjs ls /                                                         # 浏览根目录（附网盘直达链接）
+node src/pan.mjs search "合同"                                                 # 全盘关键词搜（另支持 --semantic / --ocr）
+node src/pan.mjs search-content "碳达峰" --dir /                               # 全盘文档正文与向量检索
+node src/pan.mjs read-text /笔记/README.md                                     # TXT / MD / 代码同步直读
+node src/pan.mjs get-content /资料/报告.pdf --page-start 1 --page-end 3 --wait  # PDF / Office 一步解析拿正文
+node src/pan.mjs upload ./report.pdf /工作文档/report.pdf                       # 原生切片上传（支持目录与秒传）
+node src/pan.mjs download /工作文档/report.pdf ~/Downloads/report.pdf           # 原生断点续传下载（亦支持分享链接直下）
+node src/pan.mjs mv /旧目录/a.pdf /1-工作项目/2026/Q4                           # 同步移动（async=0 + ondup=fail）
+```
+
+<details>
+<summary><strong>展开完整全盘 CLI 速查表（账户 / 检索 / 传输 / 分享 / 文件管理 / Agent 记忆备份）</strong></summary>
+
+```bash
+# 账户、容量与会员
 node src/pan.mjs whoami
-node src/pan.mjs quota --check-file ./large.zip     # 顺便对比本地文件与剩余空间
+node src/pan.mjs quota --check-file ./large.zip     # 对比本地文件大小与剩余空间
 node src/pan.mjs vip                                # 获取官方移动端与电脑端会员收银台链接
 
 # 浏览与全能搜索（全盘 /）
-node src/pan.mjs ls /                               # 列表含网盘直达 [点击查看] 链接
-node src/pan.mjs search "合同"                       # 文件名关键词搜
-node src/pan.mjs search "去年海边日落照片" --semantic # 语义搜索
-node src/pan.mjs search "发票" --ocr                 # 图片 OCR 搜字（还支持 --card / --video / --audio）
-node src/pan.mjs search-content "碳达峰" --dir /     # 全盘文档正文关键词 & 向量搜
+node src/pan.mjs ls / --order time --desc
+node src/pan.mjs meta /工作文档/report.pdf
+node src/pan.mjs search "去年海边日落照片" --semantic
+node src/pan.mjs search "发票" --ocr                 # 支持 --ocr / --card / --video / --audio
+node src/pan.mjs search-content "碳达峰" --dir /
 
-# 文档正文读取（全盘 /）
-node src/pan.mjs read-text /笔记/README.md           # TXT / MD / 代码同步直读
-node src/pan.mjs get-content /资料/报告.pdf --page-start 1 --page-end 3 --wait  # PDF/Office 一步解析拿正文
-
-# 原生全盘传输（零 bdpan 依赖，支持目录与断点续传）
-node src/pan.mjs upload ./report.pdf /工作文档/report.pdf
+# 传输与分享直下（分享直下会先经远端 SSE 转存至 -t 目录，云端会保留转存副本，再本地下载）
 node src/pan.mjs upload ./project-dir /备份/project-dir
-node src/pan.mjs download /工作文档/report.pdf ~/Downloads/report.pdf
 node src/pan.mjs download "https://pan.baidu.com/s/1xxxx?pwd=abcd" ~/Downloads/share-out -t /分享转存/资料
 
 # 分享、浏览分享目录与全盘转存
@@ -119,113 +174,145 @@ node src/pan.mjs share /工作文档/report.pdf --period 7 --pwd 8888
 node src/pan.mjs share-ls "https://pan.baidu.com/s/1xxxx" -p abcd
 node src/pan.mjs transfer "https://pan.baidu.com/s/1xxxx" /资料归档/新收 -p abcd --wait
 
-# 文件管理（同步 async=0 + ondup=fail + 硬保护 / 与 /apps）
+# 全盘文件管理与独立回收站
 node src/pan.mjs mkdir /1-工作项目/2026/Q4
-node src/pan.mjs mv /旧目录/a.pdf /1-工作项目/2026/Q4
 node src/pan.mjs cp /模板/合同.docx /1-工作项目/2026/Q4 --newname 新合同.docx
 node src/pan.mjs rename /1-工作项目/2026/Q4/a.pdf 终稿.pdf
-node src/pan.mjs trash --path /临时目录/废稿          # 干跑预览；确认后加 --go 移入可恢复回收站
+node src/pan.mjs trash --path /临时目录/废稿          # 默认干跑预览；确认后加 --go 移入可恢复回收站
 
-# Agent 记忆 / 工作区云端备份与防丢恢复
+# Agent 记忆 / 任意工作区云端备份与防丢恢复
 node src/pan.mjs memory backup --dir ~/.openclaw/workspace
 node src/pan.mjs memory list   --dir ~/.openclaw/workspace
 node src/pan.mjs memory restore 2026-12-26 --dir ~/.openclaw/workspace --go
 ```
 
+</details>
+
 ---
 
-## 大盘深度治理：五步可控流水线（+ 可选安全回收站）
+## 增强型 MCP 网关架构
 
-<img src="docs/workflow.png" alt="五步工作流" width="100%">
+`src/bridge.mjs` 与 `src/pan.mjs` 共用同一套零依赖内核（`src/lib/*`）：一方面以 stdio ⇄ SSE 透明代理全部 19 个真实可用的官方云端工具，另一方面本地原生接管官方 3 个提示词壳子并补齐 4 个全盘工具（其中 `file_sharelink_download` 为例外：先经远端 SSE 转存至云端并保留副本，再走本地直下），共对外提供 **26 个真可用全盘工具**。
 
-```bash
-node src/scan.mjs                                              # 1. 全盘扫描（断点续扫 + 限流退避）
-node src/dedup.mjs && node src/check-fsid.mjs                  #    按 fs_id 去重 + 一致性自检
-node src/structure.mjs && node src/analyze.mjs                 # 2. 生成 scan-out/网盘地图.md
-cp configs/classify.config.example.json classify.config.json   # 3. 编写你自己的分类规则
-node src/plan.mjs                                              #    生成 scan-out/归类方案.md（你先审核！）
-node src/apply.mjs                                             # 4. 干跑预览
-node src/apply.mjs --go --sync --batch 3 --gap 4000            #    同步移动 + 全程留痕 apply-log.jsonl
-node src/verify.mjs                                            # 5. 按 fs_id 权威核对：到位 / 没动 / 落别处
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-zh-light.svg">
+  <img alt="增强型 MCP 网关与全盘双通道架构图：AI 客户端经 stdio 与终端 CLI 共用本地零依赖内核，路由 19 个官方远端 SSE 工具与 7 个本地原生全盘 OpenAPI 工具" src="docs/assets/architecture-zh-light.svg" width="1200" height="540">
+</picture>
 
-# 6. 可选：将确认无误的空目录或重复副本移入百度网盘回收站（可恢复）
-node src/trash.mjs --list scan-out/待删清单.txt                 # 干跑
-node src/trash.mjs --list scan-out/待删清单.txt --go            # 真执行
-```
+> [!IMPORTANT]
+> **安全铁律**：MCP 网关绝不暴露任何删除接口；回收站清理仅能通过物理隔离的独立脚本 `src/trash.mjs` 执行（默认干跑、人工确认 `--go`、硬拦截 `/` 与 `/apps`）。
 
-### 增强型 MCP 网关工作原理与 26 工具清单
+<details>
+<summary><strong>展开 26 个增强型 MCP 工具完整清单</strong></summary>
 
-<img src="docs/architecture.png" alt="工作原理" width="100%">
-
-| 分类 | 工具名 | 实现方式 |
+| 分类 | 工具名 | 路由通道 |
 |---|---|---|
 | **目录与检索（7）** | `file_list`、`file_doc_list`、`file_image_list`、`file_video_list`、`file_meta`、`file_keyword_search`、`file_semantics_search`（含正文/OCR/卡证/音视频向量） | 官方远端 SSE 透传 |
 | **文档正文读写（3）** | `file_content_create`、`file_content_get`（PDF/Office 异步解析）+ **`file_read_text`**（TXT/MD/代码同步直读） | 远端透传 + **本地原生补齐** |
-| **传输（5）** | **`file_upload`**、**`file_download`**、**`file_sharelink_download`** + `file_upload_by_content`、`file_upload_by_url` | **本地原生全盘接管**（告别 bdpan 壳子）+ 远端透传 |
-| **文件管理（4）** | `make_dir` + **`file_move`**、**`file_copy`**、**`file_rename`** | 远端透传 + **本地原生补齐**（同步/`ondup=fail`） |
+| **全盘传输（5）** | **`file_upload`**、**`file_download`**、**`file_sharelink_download`**（先经远端 SSE 转存至云端留副本，再本地直下）+ `file_upload_by_content`、`file_upload_by_url` | **本地原生接管（分享直下为 SSE+本地双通道）** + 远端透传 |
+| **文件管理（4）** | `make_dir` + **`file_move`**、**`file_copy`**、**`file_rename`** | 远端透传 + **本地原生补齐**（同步 / `ondup=fail`） |
 | **分享与转存（5）** | `file_sharelink_set`、`file_sharelink_list`、`file_sharelink_verify`、`file_sharelink_transfer`、`file_sharelink_taskquery` | 官方远端 SSE 透传 |
 | **账户与配额（2）** | `get_quota`、`user_info` | 官方远端 SSE 透传 |
 
-> **安全铁律**：MCP 网关绝不暴露任何删除工具；回收站清理仅能通过独立脚本 `src/trash.mjs`（默认干跑 + 人工确认 `--go` + 硬保护 `/` 与 `/apps`）。
+</details>
+
+---
+
+## 大盘深度治理：五步可控流水线
+
+面向十万级文件、TB 级存量网盘的深度整理：每一步均为独立可断点重跑脚本，先出图、再人工审方案、再干跑与同步搬家，最后按 `fs_id` 反查云端真实路径核对。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pipeline-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/pipeline-zh-light.svg">
+  <img alt="大盘深度治理五步可控流水线：扫描去重、网盘地图、人工审阅方案、同步留痕搬家、fs_id 权威核对，以及独立隔离的可恢复回收站 trash.mjs" src="docs/assets/pipeline-zh-light.svg" width="1200" height="470">
+</picture>
+
+```bash
+# 1. 全盘断点续扫 + 按 fs_id 去重与一致性自检
+node src/scan.mjs && node src/dedup.mjs && node src/check-fsid.mjs
+
+# 2. 生成目录树与网盘地图（显式读取去重清单，产出 scan-out/网盘地图.md）
+node src/structure.mjs && node src/analyze.mjs --in scan-out/文件清单.去重.jsonl
+
+# 3. 首次初始化分类规则（已有配置时不覆盖）并生成方案
+[ -f classify.config.json ] || cp configs/classify.config.example.json classify.config.json
+node src/plan.mjs
+
+# 4a. 先干跑预览，并人工完整审核 scan-out/归类方案.md 与 scan-out/迁移清单.csv
+# 注意：配置中标 `?` 的待确认项不进 CSV 但当前仍会被 apply.mjs 执行，实搬前请先清空所有待确认项并重跑 plan.mjs 与干跑复核
+node src/apply.mjs
+```
+
+确认方案与完整迁移清单无误后，再单独执行实搬与权威核对：
+
+```bash
+# 4b. 同步批量移动（全程写入 apply-log.jsonl）
+node src/apply.mjs --go --sync --batch 3 --gap 4000
+
+# 5. 按 fs_id 权威核对云端真实位置：到位 / 没动 / 落别处
+node src/verify.mjs
+```
+
+> [!WARNING]
+> **可选步骤 06（独立安全回收站）**：仅用于清理你人工确认无误的空目录或重复副本。默认干跑，确认后加 `--go` 移入百度网盘可恢复回收站：
+> ```bash
+> node src/trash.mjs --list scan-out/待删清单.txt       # 干跑预览
+> node src/trash.mjs --list scan-out/待删清单.txt --go  # 移入回收站（可恢复）
+> ```
 
 ---
 
 ## 安全与边界
 
-| 项 | 做法 |
+| 保护维度 | 实现机制 |
 |---|---|
-| **整理时会删文件吗** | **不会**。`apply.mjs` 与 MCP 网关绝不调用删除接口 |
-| **`trash.mjs` 安全吗** | 独立脚本、默认干跑、必须人工确认后加 `--go`；仅移入网盘回收站（可恢复），硬拦截 `/` 和 `/apps` |
-| **撞名/覆盖保护** | 移动/复制/重命名/上传默认 `ondup=fail`，下载默认拒覆本地同名文件，显式 `--overwrite` 才覆盖 |
-| **凭据与隐私保护** | `baidu-pan-mcp.env` 自动设为 `0600` 权限且在 `.gitignore` 中；[隐私闸门](.githooks/pre-commit) 拦截 `BAIDU_PAN_TOKEN`、`BAIDU_PAN_REFRESH_TOKEN`、`BAIDU_PAN_CLIENT_SECRET` 及运行产物 |
-| **大盘实测踩坑清单** | 41 万文件 / 9.7 TB 实战 + OAuth + MCP 避坑指南详见 [`docs/pitfalls.md`](docs/pitfalls.md) |
+| **主流程绝不删除** | `apply.mjs` 与 MCP 网关完全不包含删除接口，整理过程只修改路径、不动文件内容 |
+| **隔离可恢复回收站** | `trash.mjs` 独立于主流程、默认干跑、必须 `--go` 确认，仅移入可恢复回收站并硬拦截 `/` 与 `/apps` |
+| **防覆盖与可回滚** | 移动/复制/重命名/上传默认 `ondup=fail`；下载默认拒覆本地同名文件（显式 `--overwrite` 才覆盖）；`apply.mjs` 批量迁移全程记录 `apply-log.jsonl`（日常 `pan mv` 不写迁移日志） |
+| **凭据与隐私闸门** | `baidu-pan-mcp.env` 自动设为 `0600` 并加入 `.gitignore`；首次克隆执行 `git config core.hooksPath .githooks` 启用 [`.githooks/pre-commit`](.githooks/pre-commit) 拦截凭据与运行产物 |
+| **41.3 万条目实战踩坑** | 41.3 万条目 / 9.7 TB 实测避坑、OAuth 与 MCP 协议边界详见 [`docs/pitfalls.md`](docs/pitfalls.md) |
 
----
+<details>
+<summary><strong>展开仓库目录结构</strong></summary>
 
-## 仓库结构
-
-```
+```text
 baidu-pan-toolkit/
 ├── src/
-│   ├── pan.mjs            # 大一统全盘 CLI（100% 覆盖并超越 bdpan）
-│   ├── auth.mjs           # 4 模式合一 OAuth 授权与状态体检 CLI
+│   ├── pan.mjs            # 大一统全盘 CLI（完整覆盖并超越 bdpan）
+│   ├── auth.mjs           # 4 模式合一 OAuth 授权与体检 CLI
 │   ├── bridge.mjs         # 增强型 MCP 网关（19 官方云端 + 7 本地原生全盘工具）
 │   ├── lib/
-│   │   ├── auth-store.mjs # 统一 .env 读写(0600) / OAuth 自动续期 / 回端链接生成
+│   │   ├── auth-store.mjs # 统一 .env 读写(0600) / OAuth 自动续期 / 直达链接生成
 │   │   ├── openapi.mjs    # 开放平台 REST 全家桶与路径安全护栏
-│   │   ├── mcp-client.mjs # 轻量共享远程 SSE 客户端
-│   │   ├── transfer.mjs   # 原生全盘上传(单步/4MB切片/秒传)、断点续传下载与纯文本直读
-│   │   └── memory.mjs     # 通用 Agent 记忆/工作区备份与防丢恢复引擎
+│   │   ├── mcp-client.mjs # 轻量共享远端 SSE 客户端
+│   │   ├── transfer.mjs   # 原生切片秒传、断点续传下载与纯文本直读
+│   │   └── memory.mjs     # 通用 Agent 记忆/工作区云端备份与防丢恢复引擎
 │   ├── scan.mjs           # 全盘扫描（断点续扫 + 限流退避）
-│   ├── dedup.mjs          # 清单去重（按 fs_id）
-│   ├── check-fsid.mjs     # 数据自检（同一 ID 是否对应多路径）
-│   ├── structure.mjs      # 目录结构（一级 → 二级）
-│   ├── analyze.mjs        # 网盘地图（类型 / 大文件 / 重复）
-│   ├── plan.mjs           # 配置驱动的整理方案
-│   ├── apply.mjs          # 迁移执行器（同步移动 / 干跑 / 留痕）
-│   ├── verify.mjs         # 按文件 ID 权威核对
+│   ├── dedup.mjs          # 按 fs_id 去重
+│   ├── check-fsid.mjs     # 一致性自检（同 ID 多路径检测）
+│   ├── structure.mjs      # 一二级目录结构透视
+│   ├── analyze.mjs        # 网盘地图（类型 / 大文件 / MD5 重复）
+│   ├── plan.mjs           # 配置驱动归类方案生成
+│   ├── apply.mjs          # 迁移执行器（干跑 / 同步批量 / 留痕）
+│   ├── verify.mjs         # 按 fs_id 权威核对
 │   └── trash.mjs          # 独立安全回收站执行器（干跑 / 保护 /apps / 可恢复）
-├── configs/               # 各客户端 MCP 配置示例 + classify.config.example.json
-├── docs/                  # 架构图、流程图与实测踩坑清单
-├── plugin.json            # Antigravity 插件清单（MCP + 大一统 Skill 一体化）
+├── configs/               # Antigravity / Cursor / Claude Desktop / DSH 配置示例
+├── docs/
+│   ├── assets/            # 16 张中英双语 × 深浅自适应原生矢量 SVG
+│   └── pitfalls.md        # 41.3 万条目 / 9.7 TB 实战避坑指南
+├── plugin.json            # Antigravity 插件清单（MCP + Skill 一体化）
 ├── mcp_config.json        # Antigravity 插件内置 MCP 配置
-├── skills/                # Antigravity 插件内置 Skill 目录
+├── skills/                # Antigravity 插件内置 Skill
 └── SKILL.md               # 大一统 Agent 操作手册
 ```
 
+</details>
+
 ---
 
-## 更新日志
+## 致谢与许可
 
-### v3.0.0
-- **大一统全盘 CLI (`src/pan.mjs`)**：100% 覆盖并全面超越官方 `bdpan` CLI（无需额外安装闭源 `bdpan` 或第二个 Skill），突破 `/apps/bdpan/` 沙箱，全盘支持 `upload`/`download`/`sharelink-download`/`read-text`/`get-content --wait`/`search --semantic --ocr`/`search-content`/`share`/`share-ls`/`transfer`/`mkdir`/`mv`/`cp`/`rename`/`quota`/`vip`/`memory backup & restore`。
-- **增强型 MCP 网关 (`src/bridge.mjs`)**：默认本地原生接管官方 3 个诱导装 `bdpan` 的壳子工具（`file_upload`/`file_download`/`file_sharelink_download`），并补齐官方下线的 `file_move`/`file_copy`/`file_rename`/`file_read_text`，合计提供 **26 个真可用全盘工具**（`--passthrough` 可切回纯净模式）。
-- **4 模式合一 OAuth 授权 (`src/auth.mjs`)**：支持官方体验动态拉取最新 `client_id` + 剪贴板自动捕获、本地 `127.0.0.1` 回调零复制授权、企业应用 Device Code 扫码零复制 + `refresh_token` 自动续期，以及直接输入 Token/URL 验真落盘。
-- **统一零依赖内核 (`src/lib/*`)**：重构 `scan`/`apply`/`verify`/`trash` 共享同一套 `.env`（`0600` 权限）与自动续期逻辑；加固 `.githooks/pre-commit` 拦截 `refresh_token` 与 `client_secret`。
-
-### v2.0.0
-- 适配最新官方 22 工具 MCP；`apply.mjs` 切换直调开放平台 `xpan/filemanager`；新增独立安全回收站 `src/trash.mjs`；完整支持 Antigravity 插件体系；演进更名为 `baidu-pan-toolkit` 独立维护。
-
-## 许可证
-
-[MIT](LICENSE) · 与百度官方无隶属关系；使用开放平台接口请遵守其服务条款。
+- **项目渊源**：本项目基于 [@kakayanjiahua-star](https://github.com/kakayanjiahua-star) 开源的 [baidu-pan-organizer](https://github.com/kakayanjiahua-star/baidu-pan-organizer)（MIT License）演进发展而来，衷心感谢原作者奠定的流水线思想、转接桥原型与实测经验总结。现以 `baidu-pan-toolkit` 独立持续维护，完整发布记录见 [GitHub Releases](https://github.com/NicolasV15/baidu-pan-toolkit/releases)。
+- **开源协议**：[MIT License](LICENSE) · 本项目与百度官方无隶属关系，使用百度网盘开放平台接口请遵守其服务条款。

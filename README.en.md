@@ -1,66 +1,316 @@
 <div align="center">
-  <img src="docs/banner.png" alt="Baidu Pan Toolkit" width="100%">
-  <h1>Baidu Pan Toolkit · 百度网盘工具箱</h1>
-  <p><b>One unified Skill + zero-dependency full-disk CLI + enhanced 26-tool MCP gateway + controllable 5-step organizing pipeline.</b><br/>
-  100% feature-parity with and surpassing the official <code>bdpan</code> CLI — works across your entire root <code>/</code> (not locked inside <code>/apps/bdpan/</code>), runs natively on macOS / Linux / Windows, with 4-mode OAuth login and an opt-in recoverable recycle-bin tool.</p>
 
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-3DA639?style=flat-square"></a>
-  <img alt="Version" src="https://img.shields.io/badge/version-v3.0.0-2563EB?style=flat-square">
-  <img alt="Node" src="https://img.shields.io/badge/Node-%E2%89%A518-339933?style=flat-square&logo=node.js&logoColor=white">
-  <img alt="deps" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
-  <img alt="MCP" src="https://img.shields.io/badge/Enhanced_MCP-26_tools-0EA5E9?style=flat-square">
-  <img alt="safety" src="https://img.shields.io/badge/organize-never_deletes-10B981?style=flat-square">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-en-light.svg">
+  <img alt="Baidu Pan Toolkit v3.0.0: unified full-disk CLI, 26-tool enhanced MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline" src="docs/assets/hero-en-light.svg" width="1200" height="400">
+</picture>
+
+<br/>
+
+<h1>Baidu Pan Toolkit</h1>
+
+<p>
+  <strong>One Unified Skill · Zero-Dependency Full-Disk CLI · 26-Tool Enhanced MCP Gateway · 5-Step Organizing Pipeline</strong><br/>
+  Break out of the official <code>/apps/bdpan/</code> sandbox to manage your entire root <code>/</code> natively across macOS, Linux, and Windows.
+</p>
+
+<p>
+  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.0" src="https://img.shields.io/badge/version-v3.0.0-2563EB?style=flat-square"></a>
+  <img alt="Node 18+" src="https://img.shields.io/badge/Node-%E2%89%A518-059669?style=flat-square&logo=node.js&logoColor=white">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
+  <img alt="Enhanced MCP 26 tools" src="https://img.shields.io/badge/MCP_Gateway-26_tools-0284C7?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square"></a>
+</p>
+
+<p>
+  <a href="README.md">中文</a> · <strong>English</strong>
+  &nbsp;|&nbsp;
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#2-ai-client-setup">AI Clients</a> ·
+  <a href="#full-disk-cli">CLI</a> ·
+  <a href="#enhanced-mcp-gateway-architecture">MCP Architecture</a> ·
+  <a href="#large-disk-governance-5-step-pipeline">5-Step Pipeline</a> ·
+  <a href="#safety--guardrails">Safety</a>
+</p>
+
 </div>
 
-> **Origin & Acknowledgements**: Evolved from [@kakayanjiahua-star/baidu-pan-organizer](https://github.com/kakayanjiahua-star/baidu-pan-organizer) (MIT License). Independently maintained as **`baidu-pan-toolkit` (`v3.0.0`)**.
->
-> 中文完整文档见 [README.md](README.md).
+---
 
-## Why v3.0.0
+## Why `baidu-pan-toolkit`
 
-Official Baidu Netdisk tools are split across two limited offerings:
-- **Official remote SSE MCP (22 tools)**: SSE-only, dropped `file_move`/`file_copy`/`file_rename`, and turned `file_upload`/`file_download`/`file_sharelink_download` into text prompt stubs asking the agent to install an external closed-source CLI.
-- **Official `bdpan` CLI**: Closed-source binary sandboxed strictly to `/apps/bdpan/` (cannot manage existing files) and lacks native Windows support.
+Official Baidu Netdisk tooling is split between a closed-source CLI locked to `/apps/bdpan/` (no native Windows support) and a remote SSE-only MCP server (no stdio, dropped `file_move` / `file_copy` / `file_rename`, and turned upload/download into text stubs prompting CLI installation). **`baidu-pan-toolkit v3.0.0`** unifies everything into one zero-dependency Node.js core managing your entire root `/` with a single token.
 
-**`baidu-pan-toolkit v3.0.0` unifies everything in zero-dependency Node.js (>= 18) across your entire disk `/`:**
-- **Enhanced MCP Gateway (`src/bridge.mjs`)**: Passes through all 19 real cloud tools (directory/media listing, keyword/semantic/content/OCR search, PDF/Office content parsing, sharelinks, quota) AND natively implements 7 full-disk local tools (`file_upload`, `file_download`, `file_sharelink_download`, `file_move`, `file_copy`, `file_rename`, `file_read_text`) — **26 working tools** (pass `--passthrough` for raw mode). Never exposes delete in MCP.
-- **Unified Full-Disk CLI (`src/pan.mjs`)**: `auth`, `whoami`, `quota`, `vip`, `ls`, `meta`, `search` (keyword/semantic/OCR/card/video/audio), `search-content`, `get-content --wait` (sync text + async PDF/Office), `read-text`, `upload` (<=4MB single / >4MB 4MB-sliced + rapid upload + folders), `download` (`.part` atomic + `Range` resume + sharelink download), `share`, `share-ls`, `transfer`, `mkdir`, `mv`, `cp`, `rename`, `trash`, and `memory` (universal workspace backup & safe restore).
-- **4-Mode OAuth Login (`src/auth.mjs`)**: Official trial dynamic `client_id` + automatic clipboard capture (`login`), direct token/URL entry (`set-token`), local `127.0.0.1` callback server (`--mode callback`), and Device Code QR/link auto-polling with `refresh_token` auto-renewal (`--mode device`).
-- **Controllable 5-Step Organizing Pipeline**: `scan` → `dedup` & `check-fsid` → `structure` & `analyze` → `plan` (human review) → `apply` (dry-run / sync move / reversible log) → `verify` (authoritative `filemetas` check) + opt-in `trash.mjs`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/comparison-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/comparison-en-light.svg">
+  <img alt="Comparison between official sandboxed bdpan CLI plus remote SSE MCP stubs and baidu-pan-toolkit v3.0.0 unified full-disk control" src="docs/assets/comparison-en-light.svg" width="1200" height="500">
+</picture>
 
-## Quick start
+<details>
+<summary><strong>Expand feature comparison table (accessible text equivalent)</strong></summary>
+
+| Dimension | Official `bdpan` CLI / Remote MCP | `baidu-pan-toolkit` v3.0.0 |
+|---|---|---|
+| **Scope** | `/apps/bdpan/` sandbox only | **Entire root `/`** (legacy directories + daily files) |
+| **Native Transfer & Sharelinks** | Closed-source Go binary (no native Windows); MCP uses prompt stubs | **Zero-dep Node native**: ≤4MB single / >4MB 4MB-sliced + rapid upload, `.part` atomic write + `Range` resume, folders & sharelink direct download |
+| **Search & Content Reading** | CLI locked to sandbox; no sync text reader | **Full-disk `/`** keyword / semantic / **doc full-text** / **image OCR** / media search; async PDF/Office parsing (`--wait`) + **sync TXT/MD/code read** |
+| **Move / Copy / Rename** | Removed from official remote MCP | **Full-disk `xpan/filemanager`** sync ops (`async=0`, `ondup=fail`, hard-protects `/` & `/apps`) in both MCP & CLI |
+| **AI Client Integration (MCP)** | Remote SSE-only; missing local full-disk tools | **Enhanced stdio MCP gateway (26 tools)**: 19 official cloud tools + 7 local native full-disk tools, zero delete tools; `--passthrough` raw mode available |
+| **Agent Memory Backup** | 4 Claw variants only, locked to `/apps/bdpan/` | `pan memory` supports Claw **and any local workspace folder** + any cloud path + automatic local snapshot before restore |
+| **Large-Disk Governance** | None | **Controllable 5-step pipeline** (`scan` → `dedup` → `analyze` → human `plan` → sync `apply` → `fs_id` `verify`) + **isolated `trash.mjs`** |
+
+</details>
+
+---
+
+## Quick Start
+
+Requires **Node.js >= 18** with zero npm dependencies (`npm install` is not needed):
 
 ```bash
 git clone https://github.com/NicolasV15/baidu-pan-toolkit.git
-cd baidu-pan-toolkit            # Node >= 18, zero npm dependencies
-
-# 1. One-step OAuth login (auto-fetches latest trial client_id, opens browser, auto-captures from clipboard)
-node src/pan.mjs auth login
-node src/pan.mjs auth status
-node src/bridge.mjs --selftest  # verifies enhanced 26-tool MCP gateway
-
-# 2. Everyday full-disk operations
-node src/pan.mjs ls /
-node src/pan.mjs upload ./report.pdf /Work/report.pdf
-node src/pan.mjs download /Work/report.pdf ~/Downloads/report.pdf
-node src/pan.mjs get-content /Work/report.pdf --page-start 1 --page-end 3 --wait
-node src/pan.mjs search-content "quarterly review" --dir /
-
-# 3. Large-disk organizing pipeline
-node src/scan.mjs
-node src/dedup.mjs && node src/check-fsid.mjs
-node src/structure.mjs && node src/analyze.mjs
-cp configs/classify.config.example.json classify.config.json
-node src/plan.mjs
-node src/apply.mjs                                       # dry run
-node src/apply.mjs --go --sync --batch 3 --gap 4000      # execute
-node src/verify.mjs                                      # verify by fs_id
+cd baidu-pan-toolkit
+node --version
 ```
 
-## Safety
+### 1. One-Step OAuth Login
 
-`apply.mjs` and the MCP gateway never delete files · `ondup=fail` by default · downloads refuse overwriting existing local files unless `--overwrite` · `trash.mjs` is isolated, dry-run by default, moves to the recoverable recycle bin only, and hard-blocks `/` and `/apps` · `baidu-pan-mcp.env` is written with `0600` permissions, git-ignored, and guarded by `.githooks/pre-commit`.
+Recommended zero-friction flow: fetches the latest official trial `client_id`, opens your browser, and automatically captures the callback URL from your clipboard once you authorize and copy the address bar (`⌘L` → `⌘C` on macOS, `Ctrl+L` → `Ctrl+C` on Windows), saving verified credentials to `baidu-pan-mcp.env` with `0600` permissions:
 
-## License
+```bash
+node src/pan.mjs auth login    # Recommended: dynamic official client_id + clipboard capture
+node src/pan.mjs auth status   # Check account, VIP tier, quota & token expiration
+```
 
-[MIT](LICENSE) · Not affiliated with Baidu; use of the open platform API is subject to its terms.
+<details>
+<summary><strong>View all 3 additional OAuth modes (direct token / localhost callback / Device Code auto-refresh)</strong></summary>
+
+```bash
+# Mode B: Paste an existing access_token or full callback URL directly
+node src/pan.mjs auth set-token "<access_token_or_callback_url>"
+
+# Mode C: Custom app local 127.0.0.1 callback server (zero copy-paste; client_secret optional)
+# Register http://127.0.0.1:18923/callback as redirect URI in your Baidu Open Platform app (customizable via --port)
+node src/pan.mjs auth login --mode callback --client-id <AppKey> [--client-secret <SecretKey>]
+
+# Mode D: Enterprise Device Code QR/link polling + automatic refresh_token renewal
+node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <SecretKey>
+```
+
+</details>
+
+> [!TIP]
+> If an HTTPS MITM proxy (such as Surge or Charles on macOS) causes Node to throw `SELF_SIGNED_CERT_IN_CHAIN`, prefix commands with `NODE_OPTIONS=--use-system-ca` (Node 22+) or bypass `*.baidu.com` in your proxy rules.
+
+### 2. AI Client Setup
+
+| Client | Setup |
+|---|---|
+| **Antigravity (Recommended)** | Run `agy plugin install .` in the repo root (installs the 26-tool MCP gateway + unified Skill together), or merge [`configs/antigravity.mcp.json`](configs/antigravity.mcp.json) |
+| **Cursor / Cline** | Merge [`configs/cursor.mcp.json`](configs/cursor.mcp.json) into `mcp.json` and add [`SKILL.md`](SKILL.md) to your skills folder |
+| **Claude Desktop** | Merge [`configs/claude_desktop_config.json`](configs/claude_desktop_config.json) into `claude_desktop_config.json` |
+| **Other (DSH, etc.)** | Expand the disclosure below |
+
+> [!NOTE]
+> **Token Mode Note**: The bundled Antigravity plugin [`mcp_config.json`](mcp_config.json) injects `BAIDU_PAN_TOKEN` as an env var, which takes precedence over `--token-file` and skips file-based `refresh_token` auto-renewal. To enable automatic Device Code renewal, remove/unset the `BAIDU_PAN_TOKEN` env injection first, then load credentials via `--token-file .../baidu-pan-mcp.env` (see `configs/*.mcp.json`).
+
+<details>
+<summary><strong>DSH / DeepSeek Harness configuration</strong></summary>
+
+Merge [`configs/dsh.cordis.patch.yml`](configs/dsh.cordis.patch.yml) into `cordis.patch.yml` and place [`SKILL.md`](SKILL.md) in `$DSH_HOME/skills/`.
+
+</details>
+
+### 3. Verify the Enhanced MCP Gateway
+
+```bash
+node src/bridge.mjs --selftest                # Enhanced mode: 19 cloud SSE + 7 local native = 26 tools
+node src/bridge.mjs --selftest --passthrough  # Upstream 22-tool passthrough (still keeps make_dir path-encoding guard)
+```
+
+---
+
+## Full-Disk CLI
+
+`src/pan.mjs` reaches full feature parity with and surpasses the official `bdpan` CLI across root `/`. Every subcommand except `trash` (delegated to `src/trash.mjs`) supports `--json` output. Most frequent daily commands:
+
+```bash
+node src/pan.mjs ls /                                                          # List root directory with direct cloud links
+node src/pan.mjs search "invoice"                                              # Full-disk search (also --semantic / --ocr)
+node src/pan.mjs search-content "quarterly review" --dir /                     # Full-disk document content & vector search
+node src/pan.mjs read-text /Notes/README.md                                    # Sync read for TXT / MD / code files
+node src/pan.mjs get-content /Docs/report.pdf --page-start 1 --page-end 3 --wait  # Parse PDF / Office & wait for full text
+node src/pan.mjs upload ./report.pdf /Work/report.pdf                          # Sliced + rapid upload (supports folders)
+node src/pan.mjs download /Work/report.pdf ~/Downloads/report.pdf              # Resumable download (also sharelink URLs)
+node src/pan.mjs mv /Inbox/a.pdf /Work/2026/Q4                                 # Sync move (async=0, ondup=fail)
+```
+
+<details>
+<summary><strong>Expand complete CLI cheatsheet (Account / Search / Transfer / Share / File Ops / Agent Memory)</strong></summary>
+
+```bash
+# Account, quota & VIP
+node src/pan.mjs whoami
+node src/pan.mjs quota --check-file ./large.zip     # Compare local file size against remaining quota
+node src/pan.mjs vip                                # Official mobile & desktop VIP checkout URLs
+
+# Browse & search across root /
+node src/pan.mjs ls / --order time --desc
+node src/pan.mjs meta /Work/report.pdf
+node src/pan.mjs search "sunset beach photo" --semantic
+node src/pan.mjs search "receipt" --ocr              # Supports --ocr / --card / --video / --audio
+node src/pan.mjs search-content "quarterly review" --dir /
+
+# Transfer & sharelink download (transfers via remote SSE into -t first, retaining a cloud copy, then downloads locally)
+node src/pan.mjs upload ./project-dir /Backups/project-dir
+node src/pan.mjs download "https://pan.baidu.com/s/1xxxx?pwd=abcd" ~/Downloads/share-out -t /Shares/Incoming
+
+# Share, inspect share folders & transfer to root /
+node src/pan.mjs share /Work/report.pdf --period 7 --pwd 8888
+node src/pan.mjs share-ls "https://pan.baidu.com/s/1xxxx" -p abcd
+node src/pan.mjs transfer "https://pan.baidu.com/s/1xxxx" /Archive/Incoming -p abcd --wait
+
+# File management & opt-in recycle bin
+node src/pan.mjs mkdir /Work/2026/Q4
+node src/pan.mjs cp /Templates/contract.docx /Work/2026/Q4 --newname signed.docx
+node src/pan.mjs rename /Work/2026/Q4/a.pdf final.pdf
+node src/pan.mjs trash --path /Temp/drafts           # Dry-run by default; add --go to move to recycle bin
+
+# Universal Agent memory / workspace cloud backup & safe restore
+node src/pan.mjs memory backup --dir ~/.openclaw/workspace
+node src/pan.mjs memory list   --dir ~/.openclaw/workspace
+node src/pan.mjs memory restore 2026-12-26 --dir ~/.openclaw/workspace --go
+```
+
+</details>
+
+---
+
+## Enhanced MCP Gateway Architecture
+
+`src/bridge.mjs` and `src/pan.mjs` share the same zero-dependency core (`src/lib/*`): proxying all 19 real official cloud tools over stdio ⇄ SSE while natively handling 7 full-disk tools over Baidu OpenAPI REST (replacing the 3 prompt stubs and restoring move/copy/rename plus sync text reading; exception: `file_sharelink_download` first transfers via remote SSE into your cloud, retaining a copy, before downloading locally) — **26 working tools** in total.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-en-light.svg">
+  <img alt="Enhanced MCP gateway and dual-channel architecture routing 19 official remote SSE tools and 7 local native full-disk OpenAPI tools" src="docs/assets/architecture-en-light.svg" width="1200" height="540">
+</picture>
+
+> [!IMPORTANT]
+> **Zero-Delete MCP Invariant**: The MCP gateway never exposes any delete tool. Recycle-bin cleanup is isolated exclusively to `src/trash.mjs` (dry-run by default, requires `--go`, and hard-blocks `/` and `/apps`).
+
+<details>
+<summary><strong>Expand complete 26-tool MCP matrix</strong></summary>
+
+| Category | Tools | Execution Channel |
+|---|---|---|
+| **Browse & Search (7)** | `file_list`, `file_doc_list`, `file_image_list`, `file_video_list`, `file_meta`, `file_keyword_search`, `file_semantics_search` (content / OCR / card / media) | Official remote SSE passthrough |
+| **Document Content (3)** | `file_content_create`, `file_content_get` (async PDF/Office) + **`file_read_text`** (sync TXT/MD/code) | Remote passthrough + **Local native** |
+| **Full-Disk Transfer (5)** | **`file_upload`**, **`file_download`**, **`file_sharelink_download`** (transfers via remote SSE into cloud first, retaining a copy, then downloads locally) + `file_upload_by_content`, `file_upload_by_url` | **Local native (SSE+local for sharelink)** + Remote passthrough |
+| **File Management (4)** | `make_dir` + **`file_move`**, **`file_copy`**, **`file_rename`** | Remote passthrough + **Local native** (sync / `ondup=fail`) |
+| **Share & Transfer (5)** | `file_sharelink_set`, `file_sharelink_list`, `file_sharelink_verify`, `file_sharelink_transfer`, `file_sharelink_taskquery` | Official remote SSE passthrough |
+| **Account & Quota (2)** | `get_quota`, `user_info` | Official remote SSE passthrough |
+
+</details>
+
+---
+
+## Large-Disk Governance: 5-Step Pipeline
+
+Battle-tested on **413,000+ entries / 9.7 TB**: every stage is an independent, resumable script that enforces human review before execution and authoritative `fs_id` verification afterward.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pipeline-en-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/pipeline-en-light.svg">
+  <img alt="Controllable 5-step organizing pipeline: scan and dedup, disk map, human plan approval, dry-run and sync apply, fs_id verification, plus isolated opt-in trash.mjs" src="docs/assets/pipeline-en-light.svg" width="1200" height="470">
+</picture>
+
+```bash
+# 1. Resumable full-disk scan + fs_id deduplication & consistency check
+node src/scan.mjs && node src/dedup.mjs && node src/check-fsid.mjs
+
+# 2. Generate top-level folder tree and full disk map (explicitly using the deduplicated manifest)
+node src/structure.mjs && node src/analyze.mjs --in scan-out/文件清单.去重.jsonl
+
+# 3. Initialize classification rules (without overwriting an existing file) and generate the plan
+[ -f classify.config.json ] || cp configs/classify.config.example.json classify.config.json
+node src/plan.mjs
+
+# 4a. Dry-run preview — review scan-out/归类方案.md and full CSV (scan-out/迁移清单.csv) before executing
+# Note: items marked `?` (pending) are omitted from the CSV yet still processed by apply.mjs; resolve all pending items in classify.config.json and re-run plan.mjs + dry-run before --go
+node src/apply.mjs
+```
+
+After reviewing and approving the plan and full move CSV, run the actual move and verification separately:
+
+```bash
+# 4b. Batched synchronous move with full audit log (apply-log.jsonl)
+node src/apply.mjs --go --sync --batch 3 --gap 4000
+
+# 5. Authoritative verification by fs_id: placed / unmoved / drifted
+node src/verify.mjs
+```
+
+> [!WARNING]
+> **Optional Step 06 (Isolated Safe Recycle Bin)**: Only for verified empty folders or confirmed duplicates. Dry-run by default; add `--go` to move items to Baidu Pan's recoverable recycle bin:
+> ```bash
+> node src/trash.mjs --list scan-out/trash-list.txt       # Dry-run preview
+> node src/trash.mjs --list scan-out/trash-list.txt --go  # Move to recoverable recycle bin
+> ```
+
+---
+
+## Safety & Guardrails
+
+| Safeguard | Mechanism |
+|---|---|
+| **Never Deletes in Core Flow** | `apply.mjs` and `bridge.mjs` expose zero delete APIs — organizing moves paths only without touching file bytes |
+| **Isolated Recoverable Trash** | `trash.mjs` is decoupled from the pipeline, dry-run by default, requires `--go`, moves to recoverable recycle bin only, and hard-blocks `/` and `/apps` |
+| **Collision & Rollback Safety** | Move/copy/rename/upload default to `ondup=fail`; downloads refuse overwriting local files unless `--overwrite`; `apply.mjs` batch migrations log every move to `apply-log.jsonl` (everyday `pan mv` does not write a migration log) |
+| **Credential & Privacy Gate** | `baidu-pan-mcp.env` is written with `0600` permissions and git-ignored; run `git config core.hooksPath .githooks` once after cloning to activate [`.githooks/pre-commit`](.githooks/pre-commit) |
+| **Field-Tested Pitfalls** | Real-world API quirks from 413k entries / 9.7 TB, OAuth, and MCP protocol limits are documented in [`docs/pitfalls.md`](docs/pitfalls.md) |
+
+<details>
+<summary><strong>Expand repository structure</strong></summary>
+
+```text
+baidu-pan-toolkit/
+├── src/
+│   ├── pan.mjs            # Unified full-disk CLI (surpasses official bdpan)
+│   ├── auth.mjs           # 4-mode OAuth login & health-check CLI
+│   ├── bridge.mjs         # Enhanced MCP gateway (19 cloud SSE + 7 local native tools)
+│   ├── lib/
+│   │   ├── auth-store.mjs # Shared 0600 .env store / OAuth auto-refresh / cloud links
+│   │   ├── openapi.mjs    # Baidu OpenAPI REST wrapper & path safety guardrails
+│   │   ├── mcp-client.mjs # Lightweight shared remote SSE client
+│   │   ├── transfer.mjs   # Native sliced rapid upload, resumable download & text reader
+│   │   └── memory.mjs     # Universal workspace backup & snapshot-guarded restore
+│   ├── scan.mjs           # Resumable full-disk scanner with backoff
+│   ├── dedup.mjs          # Manifest deduplication by fs_id
+│   ├── check-fsid.mjs     # Multi-path fs_id consistency audit
+│   ├── structure.mjs      # Top-2 level folder overview
+│   ├── analyze.mjs        # Disk map (file types / largest files / MD5 duplicates)
+│   ├── plan.mjs           # Rule-driven classification planner
+│   ├── apply.mjs          # Move executor (dry-run / batched sync / JSONL log)
+│   ├── verify.mjs         # Authoritative post-move verification by fs_id
+│   └── trash.mjs          # Isolated recoverable recycle-bin tool
+├── configs/               # Antigravity / Cursor / Claude Desktop / DSH config templates
+├── docs/
+│   ├── assets/            # 16 bilingual light/dark adaptive pure vector SVGs
+│   └── pitfalls.md        # Field-tested API & large-disk pitfalls guide
+├── plugin.json            # Antigravity plugin manifest (MCP + unified Skill)
+├── mcp_config.json        # Bundled Antigravity MCP config
+├── skills/                # Bundled Antigravity Skill
+└── SKILL.md               # Unified Agent operating guide
+```
+
+</details>
+
+---
+
+## Acknowledgements & License
+
+- **Origin**: Evolved from [@kakayanjiahua-star/baidu-pan-organizer](https://github.com/kakayanjiahua-star/baidu-pan-organizer) (MIT License), with sincere thanks to the original author for pioneering the organizing pipeline, stdio-SSE bridge, and field-tested pitfalls documentation. Independently maintained as `baidu-pan-toolkit`; see [GitHub Releases](https://github.com/NicolasV15/baidu-pan-toolkit/releases) for version history.
+- **License**: [MIT License](LICENSE) · Not affiliated with Baidu; use of the Baidu Netdisk Open Platform API is subject to its terms of service.

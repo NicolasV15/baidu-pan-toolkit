@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" role="img" aria-labelledby="hero-title-en-light hero-desc-en-light">
+  <title id="hero-title-en-light">Baidu Pan Toolkit v3.0.0</title>
+  <desc id="hero-desc-en-light">All-in-one full-disk CLI, 26-tool enhanced MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline across root /.</desc>
+  <defs>
+    <linearGradient id="canvas-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <radialGradient id="glow-a" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-b" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#475569" fill-opacity="0.07"/>
+    </pattern>
+    <clipPath id="canvas-clip">
+      <rect x="0.5" y="0.5" width="1199" height="399" rx="20"/>
+    </clipPath>
+    
+  </defs>
+
+  <g clip-path="url(#canvas-clip)">
+    <rect width="1200" height="400" fill="url(#canvas-bg)"/>
+    <rect width="1200" height="400" fill="url(#dot-grid)"/>
+    
+    <circle cx="1050" cy="40" r="320" fill="url(#glow-a)"/>
+    <circle cx="180" cy="370" r="280" fill="url(#glow-b)"/>
+
+    <!-- Left Hero Content -->
+    
+    <g>
+      <rect x="48" y="44" width="408" height="32" rx="16" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.1"/>
+      <circle cx="64" cy="60" r="4" fill="#0284C7"/>
+      <text x="80" y="64.375" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#0369A1" text-anchor="start">v3.0.0 · Zero-Dependency Node ≥ 18 · Cross-Platform</text>
+    </g>
+
+    <text x="48" y="138" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="44" font-weight="800" fill="#0F172A" letter-spacing="-0.6">Baidu Pan Toolkit</text>
+    <text x="48" y="172" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="19" font-weight="600" fill="url(#brand-grad)">All-in-One Full-Disk CLI &amp; MCP Gateway</text>
+
+    <text x="48" y="210" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15.5" font-weight="600" fill="#334155">One unified Skill, full-disk CLI, 26-tool MCP gateway &amp; 5-step organizing pipeline.</text>
+    <text x="48" y="236" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#475569">Break out of /apps/bdpan/ sandbox — manage root / natively on macOS, Linux &amp; Windows.</text>
+
+    <!-- 4 Bento Pillar Cards -->
+    
+      <g>
+        <rect x="48" y="278" width="148" height="74" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+        <rect x="60" y="290" width="26" height="26" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
+        <g transform="translate(65,295)" fill="none" stroke="#065F46" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4.5 A1.5 1.5 0 0 1 3.5 3 H6.5 L8 4.8 H12.5 A1.5 1.5 0 0 1 14 6.3 V11.8 A1.5 1.5 0 0 1 12.5 13.3 H3.5 A1.5 1.5 0 0 1 2 11.8 Z"/></g>
+        <text x="94" y="308" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Root / Control</text>
+        <text x="62" y="336" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#475569">No sandbox</text>
+      </g>
+      <g>
+        <rect x="208" y="278" width="148" height="74" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+        <rect x="220" y="290" width="26" height="26" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1"/>
+        <g transform="translate(225,295)" fill="none" stroke="#0369A1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="8" height="8" rx="1.6"/><path d="M6.5 1.5 V4 M9.5 1.5 V4 M6.5 12 V14.5 M9.5 12 V14.5 M1.5 6.5 H4 M1.5 9.5 H4 M12 6.5 H14.5 M12 9.5 H14.5"/></g>
+        <text x="254" y="308" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#0F172A">26 MCP Tools</text>
+        <text x="222" y="336" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#475569">19 cloud + 7 local</text>
+      </g>
+      <g>
+        <rect x="368" y="278" width="148" height="74" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+        <rect x="380" y="290" width="26" height="26" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1"/>
+        <g transform="translate(385,295)" fill="none" stroke="#3730A3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="8.5" r="3"/><path d="M8.5 8.5 H14.5 M12 8.5 V11 M14 8.5 V10.5"/></g>
+        <text x="414" y="308" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#0F172A">4-Mode OAuth</text>
+        <text x="382" y="336" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#475569">Auto .env 0600</text>
+      </g>
+      <g>
+        <rect x="528" y="278" width="148" height="74" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+        <rect x="540" y="290" width="26" height="26" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1"/>
+        <g transform="translate(545,295)" fill="none" stroke="#92400E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1.8 L13.5 4 V8.2 C13.5 11.4 11.1 13.7 8 14.7 C4.9 13.7 2.5 11.4 2.5 8.2 V4 Z"/><path d="M5.6 8.2 L7.3 9.9 L10.7 6.3"/></g>
+        <text x="574" y="308" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Safe by Design</text>
+        <text x="542" y="336" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" fill="#475569">Never deletes</text>
+      </g>
+
+    <!-- Right Product Showcase Card (Dark Obsidian Terminal) -->
+    <g transform="translate(700, 44)">
+      <rect x="0" y="0" width="452" height="308" rx="16" fill="#0B111E" stroke="#334155" stroke-width="1.4"/>
+
+      <!-- Window Header -->
+      <path d="M1 16 A15 15 0 0 1 16 1 H436 A15 15 0 0 1 451 16 V42 H1 Z" fill="#131C2E"/>
+      <rect x="18" y="1" width="416" height="2.5" rx="1.25" fill="url(#brand-grad)" opacity="0.9"/>
+      <line x1="1" y1="42" x2="451" y2="42" stroke="#1E293B" stroke-width="1"/>
+      <circle cx="22" cy="22" r="5" fill="#FB7185" opacity="0.85"/>
+      <circle cx="38" cy="22" r="5" fill="#FBBF24" opacity="0.85"/>
+      <circle cx="54" cy="22" r="5" fill="#34D399" opacity="0.85"/>
+      <text x="74" y="26" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="12" fill="#94A3B8">baidu-pan-toolkit · v3.0.0</text>
+      <rect x="322" y="11" width="114" height="22" rx="11" fill="#06372C" stroke="#10B981" stroke-width="1"/>
+      <circle cx="336" cy="22" r="3" fill="#34D399"/>
+      <text x="346" y="26" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" fill="#6EE7B7">Root / Unlocked</text>
+
+      <!-- Terminal Command Lines -->
+      <g font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="12.2">
+        <text x="20" y="72" fill="#38BDF8" font-weight="600">$ node src/pan.mjs auth login</text>
+        <text x="20" y="94" fill="#6EE7B7" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12">✓ Dynamic client_id · clipboard capture · saved 0600 .env</text>
+
+        <text x="20" y="132" fill="#38BDF8" font-weight="600">$ node src/pan.mjs upload ./report.pdf /Work/</text>
+        <text x="20" y="154" fill="#A5B4FC" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12">✓ 4MB sliced + rapid upload · Range resume ready</text>
+
+        <text x="20" y="192" fill="#38BDF8" font-weight="600">$ node src/bridge.mjs --selftest</text>
+        <text x="20" y="214" fill="#7DD3FC" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12">✓ Gateway ready: 19 cloud SSE + 7 local native = 26 tools</text>
+      </g>
+
+      <!-- Bottom Full-Disk Path Strip -->
+      <line x1="18" y1="240" x2="434" y2="240" stroke="#1E293B" stroke-width="1"/>
+      <text x="20" y="262" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#94A3B8">Full-disk root /</text>
+      <text x="432" y="262" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#34D399" text-anchor="end">No /apps/bdpan/ lock-in</text>
+
+      <g font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="11.5" fill="#E2E8F0">
+        <rect x="20" y="272" width="66" height="22" rx="6" fill="#162236" stroke="#2D405E"/>
+        <text x="53" y="287" text-anchor="middle">/Work</text>
+        <rect x="94" y="272" width="66" height="22" rx="6" fill="#162236" stroke="#2D405E"/>
+        <text x="127" y="287" text-anchor="middle">/Docs</text>
+        <rect x="168" y="272" width="74" height="22" rx="6" fill="#162236" stroke="#2D405E"/>
+        <text x="205" y="287" text-anchor="middle">/Media</text>
+        <rect x="250" y="272" width="84" height="22" rx="6" fill="#162236" stroke="#2D405E"/>
+        <text x="292" y="287" text-anchor="middle">/Archive</text>
+        <rect x="342" y="272" width="90" height="22" rx="6" fill="#06372C" stroke="#10B981"/>
+        <text x="387" y="287" text-anchor="middle" fill="#6EE7B7">root / ✓</text>
+      </g>
+    </g>
+  
+  </g>
+  <rect x="0.75" y="0.75" width="1198.5" height="398.5" rx="19.5" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+</svg>
