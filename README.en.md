@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-en-light.svg">
-  <img alt="Baidu Pan Toolkit v3.0.0: unified full-disk CLI, 26-tool enhanced MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline" src="docs/assets/hero-en-light.svg" width="1200" height="400">
+  <img alt="Baidu Pan Toolkit v3.0.1: unified full-disk CLI, 26-tool enhanced MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline" src="docs/assets/hero-en-light.svg" width="1200" height="400">
 </picture>
 
 <br/>
@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.0" src="https://img.shields.io/badge/version-v3.0.0-2563EB?style=flat-square"></a>
+  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.1" src="https://img.shields.io/badge/version-v3.0.1-2563EB?style=flat-square"></a>
   <img alt="Node 18+" src="https://img.shields.io/badge/Node-%E2%89%A518-059669?style=flat-square&logo=node.js&logoColor=white">
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
   <img alt="Enhanced MCP 26 tools" src="https://img.shields.io/badge/MCP_Gateway-26_tools-0284C7?style=flat-square">
@@ -40,18 +40,18 @@
 
 ## Why `baidu-pan-toolkit`
 
-Official Baidu Netdisk tooling is split between a closed-source CLI locked to `/apps/bdpan/` (no native Windows support) and a remote SSE-only MCP server (no stdio, dropped `file_move` / `file_copy` / `file_rename`, and turned upload/download into text stubs prompting CLI installation). **`baidu-pan-toolkit v3.0.0`** unifies everything into one zero-dependency Node.js core managing your entire root `/` with a single token.
+Official Baidu Netdisk tooling is split between a closed-source CLI locked to `/apps/bdpan/` (no native Windows support) and a remote SSE-only MCP server (no stdio, dropped `file_move` / `file_copy` / `file_rename`, and turned upload/download into text stubs prompting CLI installation). **`baidu-pan-toolkit v3.0.1`** unifies everything into one zero-dependency Node.js core managing your entire root `/` with a single token.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/comparison-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/comparison-en-light.svg">
-  <img alt="Comparison between official sandboxed bdpan CLI plus remote SSE MCP stubs and baidu-pan-toolkit v3.0.0 unified full-disk control" src="docs/assets/comparison-en-light.svg" width="1200" height="500">
+  <img alt="Comparison between official sandboxed bdpan CLI plus remote SSE MCP stubs and baidu-pan-toolkit v3.0.1 unified full-disk control" src="docs/assets/comparison-en-light.svg" width="1200" height="500">
 </picture>
 
 <details>
 <summary><strong>Expand feature comparison table (accessible text equivalent)</strong></summary>
 
-| Dimension | Official `bdpan` CLI / Remote MCP | `baidu-pan-toolkit` v3.0.0 |
+| Dimension | Official `bdpan` CLI / Remote MCP | `baidu-pan-toolkit` v3.0.1 |
 |---|---|---|
 | **Scope** | `/apps/bdpan/` sandbox only | **Entire root `/`** (legacy directories + daily files) |
 | **Native Transfer & Sharelinks** | Closed-source Go binary (no native Windows); MCP uses prompt stubs | **Zero-dep Node native**: ≤4MB single / >4MB 4MB-sliced + rapid upload, `.part` atomic write + `Range` resume, folders & sharelink direct download |
@@ -108,13 +108,13 @@ node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <
 
 | Client | Setup |
 |---|---|
-| **Antigravity (Recommended)** | Run `agy plugin install .` in the repo root (installs the 26-tool MCP gateway + unified Skill together), or merge [`configs/antigravity.mcp.json`](configs/antigravity.mcp.json) |
-| **Cursor / Cline** | Merge [`configs/cursor.mcp.json`](configs/cursor.mcp.json) into `mcp.json` and add [`SKILL.md`](SKILL.md) to your skills folder |
-| **Claude Desktop** | Merge [`configs/claude_desktop_config.json`](configs/claude_desktop_config.json) into `claude_desktop_config.json` |
+| **Antigravity (Recommended)** | Run `agy plugin install .` in the repo root (installs the 26-tool MCP gateway + unified Skill together), or merge [`configs/mcp.example.json`](configs/mcp.example.json) into `~/.gemini/config/mcp_config.json` (replace absolute paths) |
+| **Cursor / Cline** | Merge [`configs/mcp.example.json`](configs/mcp.example.json) into `mcp.json` (replace absolute paths) and add [`SKILL.md`](SKILL.md) to your skills folder |
+| **Claude Desktop** | Merge [`configs/mcp.example.json`](configs/mcp.example.json) into `claude_desktop_config.json` (replace absolute paths) |
 | **Other (DSH, etc.)** | Expand the disclosure below |
 
 > [!NOTE]
-> **Token Mode Note**: The bundled Antigravity plugin [`mcp_config.json`](mcp_config.json) injects `BAIDU_PAN_TOKEN` as an env var, which takes precedence over `--token-file` and skips file-based `refresh_token` auto-renewal. To enable automatic Device Code renewal, remove/unset the `BAIDU_PAN_TOKEN` env injection first, then load credentials via `--token-file .../baidu-pan-mcp.env` (see `configs/*.mcp.json`).
+> **Token Mode Note**: The bundled Antigravity plugin [`mcp_config.json`](mcp_config.json) injects `BAIDU_PAN_TOKEN` as an env var, which takes precedence over `--token-file` and skips file-based `refresh_token` auto-renewal. To enable automatic Device Code renewal, remove/unset the `BAIDU_PAN_TOKEN` env injection first, then load credentials via `--token-file .../baidu-pan-mcp.env` (see [`configs/mcp.example.json`](configs/mcp.example.json)).
 
 <details>
 <summary><strong>DSH / DeepSeek Harness configuration</strong></summary>
@@ -239,7 +239,7 @@ node src/structure.mjs && node src/analyze.mjs --in scan-out/文件清单.去重
 node src/plan.mjs
 
 # 4a. Dry-run preview — review scan-out/归类方案.md and full CSV (scan-out/迁移清单.csv) before executing
-# Note: items marked `?` (pending) are omitted from the CSV yet still processed by apply.mjs; resolve all pending items in classify.config.json and re-run plan.mjs + dry-run before --go
+# Note: apply.mjs and verify.mjs exclusively consume plan.moves; unresolved `?` items are skipped
 node src/apply.mjs
 ```
 
@@ -283,9 +283,10 @@ baidu-pan-toolkit/
 │   ├── bridge.mjs         # Enhanced MCP gateway (19 cloud SSE + 7 local native tools)
 │   ├── lib/
 │   │   ├── auth-store.mjs # Shared 0600 .env store / OAuth auto-refresh / cloud links
-│   │   ├── openapi.mjs    # Baidu OpenAPI REST wrapper & path safety guardrails
-│   │   ├── mcp-client.mjs # Lightweight shared remote SSE client
-│   │   ├── transfer.mjs   # Native sliced rapid upload, resumable download & text reader
+│   │   ├── format.mjs     # Shared version, VIP/bytes/time formatters & strict bool flags
+│   │   ├── openapi.mjs    # Baidu OpenAPI REST wrapper, shared mv/cp/rn & path guardrails
+│   │   ├── mcp-client.mjs # Shared SSE frame parser, error assertions & remote client
+│   │   ├── transfer.mjs   # Native sliced rapid upload, source-bound resume & text reader
 │   │   └── memory.mjs     # Universal workspace backup & snapshot-guarded restore
 │   ├── scan.mjs           # Resumable full-disk scanner with backoff
 │   ├── dedup.mjs          # Manifest deduplication by fs_id
@@ -296,7 +297,7 @@ baidu-pan-toolkit/
 │   ├── apply.mjs          # Move executor (dry-run / batched sync / JSONL log)
 │   ├── verify.mjs         # Authoritative post-move verification by fs_id
 │   └── trash.mjs          # Isolated recoverable recycle-bin tool
-├── configs/               # Antigravity / Cursor / Claude Desktop / DSH config templates
+├── configs/               # Unified MCP template (mcp.example.json), DSH patch & rules example
 ├── docs/
 │   ├── assets/            # 16 bilingual light/dark adaptive pure vector SVGs
 │   └── pitfalls.md        # Field-tested API & large-disk pitfalls guide

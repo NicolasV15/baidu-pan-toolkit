@@ -18,6 +18,8 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import { humanBytes as human } from "./lib/format.mjs";
+
 const DEFAULT_CONFIG = {
   keep: [],
   moves: {},
@@ -39,15 +41,6 @@ function parseArgs(argv) {
   }
   return o;
 }
-
-const human = (n) => {
-  n = Number(n) || 0;
-  if (n >= 1024 ** 4) return (n / 1024 ** 4).toFixed(2) + " TB";
-  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(1) + " GB";
-  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(0) + " MB";
-  if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
-  return n + " B";
-};
 
 /** 读 structure.mjs 产出的目录结构 */
 function loadStructure(structPath) {
@@ -126,12 +119,12 @@ function main() {
     let target = cfg.moves?.[top];
     if (!target) target = applyRules(name, cfg);
     if (target === "?") {
-      todo.push({ name, bytes: v.bytes, files: v.files, note: "配置里标了 ?（拿不准）" });
+      todo.push({ name, bytes: v.bytes, files: v.files, inMoves: false, note: "配置里标了 ?（待确认，不会自动加入 moves）" });
       continue;
     }
     if (!target) {
       target = `${cfg.defaultTo}/${name}`;
-      todo.push({ name, bytes: v.bytes, files: v.files, note: "没有命中任何规则，落到 defaultTo" });
+      todo.push({ name, bytes: v.bytes, files: v.files, inMoves: true, to: target, note: "未命中规则，已归入 moves → defaultTo" });
     }
     push(top, target, v.bytes, v.files, "");
   }

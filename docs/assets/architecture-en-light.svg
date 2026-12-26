@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="540" viewBox="0 0 1200 540" role="img" aria-labelledby="arch-title-en-light arch-desc-en-light">
-  <title id="arch-title-en-light">baidu-pan-toolkit v3.0.0 Enhanced MCP Gateway &amp; Dual-Channel Architecture</title>
+  <title id="arch-title-en-light">baidu-pan-toolkit v3.0.1 Enhanced MCP Gateway &amp; Dual-Channel Architecture</title>
   <desc id="arch-desc-en-light">Architecture showing AI clients via stdio and unified CLI sharing a zero-dependency local core that routes 19 official remote SSE tools and 7 local native full-disk OpenAPI tools.</desc>
   <defs>
     <linearGradient id="canvas-bg" x1="0" y1="0" x2="1" y2="1">

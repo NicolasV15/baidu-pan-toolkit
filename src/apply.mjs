@@ -22,6 +22,7 @@ import path from "node:path";
 import process from "node:process";
 
 import { AUTH_ERRNOS, ensureValidToken } from "./lib/auth-store.mjs";
+import { VERSION } from "./lib/format.mjs";
 import { McpSseClient } from "./lib/mcp-client.mjs";
 
 const CWD = process.cwd();
@@ -74,18 +75,20 @@ function loadPlan(extraKeep) {
   const plan = JSON.parse(fs.readFileSync(path.join(OUT, "迁移清单.json"), "utf8"));
   const keep = new Set([...(plan.keep || []), ...(extraKeep || [])]);
   const moves = [];
-  for (const m of plan.moves) {
+  let kept = 0;
+  // 统一只消费 plan.moves：避免重复搬运 defaultTo 项，且不擅自移动配置中标 ? 的未决项
+  for (const m of plan.moves || []) {
     const top = "/" + String(m.from).split("/").filter(Boolean)[0];
-    if (keep.has(top)) continue; // 配置 keep 的目录及其子项：不动
+    if (keep.has(top)) {
+      kept++;
+      continue; // 配置 keep 的目录及其子项：不动
+    }
     if (SKIP.has(m.from)) continue;
+    if (!m.to || String(m.to).trim() === "" || String(m.to).trim() === "?") continue;
     moves.push({ from: m.from, to: m.to, bytes: m.bytes, files: m.files, note: m.note || "" });
   }
-  for (const t of plan.todo) {
-    if (SKIP.has(`/${t.name}`)) continue;
-    const to = t.to || `${plan.defaultTo || "/9-待你确认"}/${t.name}`;
-    moves.push({ from: `/${t.name}`, to, bytes: t.bytes, files: t.files, note: "拿不准 → 待确认" });
-  }
-  return { moves, kept: plan.moves.length - moves.length + 0, todoCount: plan.todo.length };
+  const unresolvedTodo = (plan.todo || []).filter((t) => !t.inMoves).length;
+  return { moves, kept, unresolvedTodo };
 }
 
 function readDone() {
@@ -105,15 +108,22 @@ async function main() {
   const argv = process.argv.slice(2);
   const go = argv.includes("--go");
   const verify = argv.includes("--verify");
-  const sync = argv.includes("--sync");
-  const gapMs = argv.includes("--gap") ? Number(argv[argv.indexOf("--gap") + 1]) : 1200;
+  const sync = !argv.includes("--async");
+  const gapRaw = argv.includes("--gap") ? Number(argv[argv.indexOf("--gap") + 1]) : 1200;
+  if (!Number.isFinite(gapRaw) || gapRaw < 0) throw new Error(`--gap 必须是非负数字，收到：${argv[argv.indexOf("--gap") + 1]}`);
+  const gapMs = gapRaw;
   const listFile = argv.includes("--list") ? argv[argv.indexOf("--list") + 1] : null;
   const tokenFile = argv.includes("--token-file") ? argv[argv.indexOf("--token-file") + 1] : null;
   const keepList = argv.includes("--keep") ? String(argv[argv.indexOf("--keep") + 1]).split(",").map((s) => s.trim()).filter(Boolean) : [];
-  const batchSize = argv.includes("--batch") ? Number(argv[argv.indexOf("--batch") + 1]) : 10;
+  const batchRaw = argv.includes("--batch") ? Number(argv[argv.indexOf("--batch") + 1]) : 10;
+  if (!Number.isInteger(batchRaw) || batchRaw < 1) {
+    throw new Error(`--batch 必须是正整数（>=1），收到：${argv[argv.indexOf("--batch") + 1]}`);
+  }
+  const batchSize = batchRaw;
   const tok = await ensureValidToken({ tokenFile });
   let moves;
   let kept = 0;
+  let unresolvedTodo = 0;
   if (listFile) {
     moves = JSON.parse(fs.readFileSync(listFile, "utf8"))
       .moves.filter((m) => !SKIP.has(String(m.from || "").replace(/\/+$/, "") || "/"))
@@ -122,11 +132,14 @@ async function main() {
     const p = loadPlan(keepList);
     moves = p.moves;
     kept = p.kept;
+    unresolvedTodo = p.unresolvedTodo;
   }
   const done = readDone();
   const todo = moves.filter((m) => !done.has(m.from));
 
-  log(`待做 ${todo.length} 条（已成功记录 ${done.size}）；保留原位 ${kept > 0 ? "keep 配置的目录" : "无"}${listFile ? "；来源：指定清单" : ""}${sync ? "；同步模式" : ""}`);
+  log(
+    `待做 ${todo.length} 条（已成功记录 ${done.size}）；保留原位 ${kept > 0 ? `${kept} 项` : "无"}${unresolvedTodo > 0 ? `；跳过标 ? 未决项 ${unresolvedTodo} 项` : ""}${listFile ? "；来源：指定清单" : ""}${sync ? "；同步模式" : "；异步模式"}`
+  );
 
   // 目标父目录
   const parents = new Set();
@@ -138,7 +151,7 @@ async function main() {
 
   if (verify) {
     log("核对模式：只列出目标父目录当前内容，不改动");
-    const cli = new McpSseClient(tok, { clientName: "baidu-pan-toolkit-apply", clientVersion: "3.0.0" });
+    const cli = new McpSseClient(tok, { clientName: "baidu-pan-toolkit-apply", clientVersion: VERSION });
     await cli.connect();
     try {
       for (const p of sortedParents) {
@@ -174,6 +187,7 @@ async function main() {
   const ws = fs.createWriteStream(LOG, { flags: "a", encoding: "utf8" });
   let okCount = 0;
   let failCount = 0;
+  let unverifiedCount = 0;
 
   for (let i = 0; i < todo.length; i += batchSize) {
     const batch = todo.slice(i, i + batchSize);
@@ -212,20 +226,46 @@ async function main() {
     }
 
     let batchOk = 0;
+    let batchUnverified = 0;
     for (let k = 0; k < batch.length; k++) {
       const m = batch[k];
       const info = infoByPath.get(m.from) ?? (infos.length === batch.length ? infos[k] : null);
-      const ok = info ? info.errno === 0 : res?.errno === 0;
-      const itemErrno = info ? info.errno : res?.errno;
-      ws.write(JSON.stringify({ at: new Date().toISOString(), from: m.from, to: info?.to_path ?? m.to, ok, errno: itemErrno, bytes: m.bytes }) + "\n");
-      if (ok) {
-        okCount++;
-        batchOk++;
+      if (info) {
+        const ok = info.errno === 0;
+        ws.write(JSON.stringify({ at: new Date().toISOString(), from: m.from, to: info.to_path ?? m.to, ok, errno: info.errno, bytes: m.bytes }) + "\n");
+        if (ok) {
+          okCount++;
+          batchOk++;
+        } else {
+          failCount++;
+        }
       } else {
-        failCount++;
+        // 缺少逐项 info 回执（如异步模式）绝不记为 ok=true，标记为未核实供 verify.mjs 反查
+        const unverified = res?.errno === 0;
+        ws.write(
+          JSON.stringify({
+            at: new Date().toISOString(),
+            from: m.from,
+            to: m.to,
+            ok: false,
+            unverified,
+            status: unverified ? "submitted_unverified" : "failed",
+            errno: res?.errno ?? null,
+            taskid: res?.taskid ?? null,
+            bytes: m.bytes,
+          }) + "\n"
+        );
+        if (unverified) {
+          unverifiedCount++;
+          batchUnverified++;
+        } else {
+          failCount++;
+        }
       }
     }
-    log(`批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(todo.length / batchSize)} 完成：本批成功 ${batchOk}/${batch.length}（累计 成功 ${okCount} / 失败 ${failCount}）`);
+    log(
+      `批次 ${Math.floor(i / batchSize) + 1}/${Math.ceil(todo.length / batchSize)} 完成：本批成功 ${batchOk}/${batch.length}${batchUnverified ? `（未核实 ${batchUnverified}）` : ""}（累计 成功 ${okCount} / 未核实 ${unverifiedCount} / 失败 ${failCount}）`
+    );
     if (res?.errno === 31034) {
       log("触发限流，等 90s");
       await sleep(90_000);
@@ -235,7 +275,8 @@ async function main() {
   }
 
   await new Promise((r) => ws.end(r));
-  log(`执行结束：成功 ${okCount}，失败 ${failCount}。日志：${LOG}`);
+  log(`执行结束：成功 ${okCount}，未核实 ${unverifiedCount}，失败 ${failCount}。日志：${LOG}`);
+  if (unverifiedCount) log(`有 ${unverifiedCount} 条缺少逐项回执，请运行 node src/verify.mjs 按 fs_id 核对真实位置。`);
   if (failCount) log(`失败项在日志里，重跑本脚本会自动重试（已成功的会跳过）。`);
 }
 

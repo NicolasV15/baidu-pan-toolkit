@@ -21,25 +21,37 @@ function log(...a) {
 function parseArgs(argv) {
   const o = {
     probe: false,
+    fresh: false,
     maxPages: Number.POSITIVE_INFINITY,
     limit: 1000,
     outDir: path.join(process.cwd(), "scan-out"),
     delayMs: 1500,
     start: 0,
+    startExplicit: false,
     limitWaitMs: 30_000,
     limitRetries: 6,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--probe") o.probe = true;
+    else if (a === "--fresh") o.fresh = true;
     else if (a === "--max-pages") o.maxPages = Number(argv[++i]);
     else if (a === "--limit") o.limit = Number(argv[++i]);
     else if (a === "--out-dir") o.outDir = argv[++i];
     else if (a === "--delay") o.delayMs = Number(argv[++i]);
-    else if (a === "--start") o.start = Number(argv[++i]);
-    else if (a === "--limit-wait") o.limitWaitMs = Number(argv[++i]);
+    else if (a === "--start") {
+      o.start = Number(argv[++i]);
+      o.startExplicit = true;
+    } else if (a === "--limit-wait") o.limitWaitMs = Number(argv[++i]);
   }
   return o;
+}
+
+function getApiErrCode(json) {
+  if (!json || typeof json !== "object") return 0;
+  if (json.errno !== undefined && json.errno !== null && Number(json.errno) !== 0) return Number(json.errno);
+  if (json.error_code !== undefined && json.error_code !== null && Number(json.error_code) !== 0) return Number(json.error_code);
+  return 0;
 }
 
 const API = "https://pan.baidu.com/rest/2.0/xpan/file";
@@ -67,10 +79,11 @@ async function listAllPage({ token, start, limit, dir = "/", recursion = 1, retr
       } catch {
         throw new Error(`HTTP ${res.status} 非 JSON 返回：${text.slice(0, 200)}`);
       }
-      if (json.errno !== 0 && json.errno !== undefined) {
-        const fatal = [-6, 2003, 42211, 42212, 31064].includes(json.errno);
+      const errCode = getApiErrCode(json);
+      if (errCode !== 0) {
+        const fatal = [-6, 110, 111, 2003, 42211, 42212, 31064].includes(errCode);
         if (!fatal && attempt <= retries) {
-          log(`接口 errno=${json.errno}（${json.errmsg || json.show_msg || ""}），第 ${attempt} 次重试`);
+          log(`接口错误 code=${errCode}（${json.error_msg || json.errmsg || json.show_msg || ""}），第 ${attempt} 次重试`);
           await new Promise((r) => setTimeout(r, 800 * attempt));
           continue;
         }
@@ -130,37 +143,59 @@ async function main() {
   fs.mkdirSync(opts.outDir, { recursive: true });
   const jsonlPath = path.join(opts.outDir, "文件清单.jsonl");
   const progressPath = path.join(opts.outDir, "进度.json");
-  const resuming = opts.start > 0 || fs.existsSync(progressPath);
+
+  let start = opts.start;
+  let resuming = false;
+  if (!opts.fresh) {
+    if (opts.startExplicit) {
+      resuming = start > 0;
+    } else if (fs.existsSync(progressPath)) {
+      try {
+        const prev = JSON.parse(fs.readFileSync(progressPath, "utf8"));
+        if (!prev.completed && Number.isFinite(Number(prev.nextStart)) && Number(prev.nextStart) > 0) {
+          start = Number(prev.nextStart);
+          resuming = true;
+          log(`检测到未完成进度，自动从 start=${start} 断点续扫（如需从头重扫请加 --fresh）`);
+        }
+      } catch {}
+    }
+  }
   if (!resuming && fs.existsSync(jsonlPath)) fs.rmSync(jsonlPath); // 全新一轮：清掉旧清单
   const stream = fs.createWriteStream(jsonlPath, { flags: resuming ? "a" : "w", encoding: "utf8" });
 
-  let start = opts.start;
   let page = 0;
   let total = 0;
   let dirs = 0;
   let bytes = 0;
   const t0 = Date.now();
 
-  const saveProgress = (note) => {
-    fs.writeFileSync(progressPath, JSON.stringify({ nextStart: start, sessionEntries: total, note, updatedAt: new Date().toISOString() }, null, 2), "utf8");
+  const saveProgress = (note, { completed = false } = {}) => {
+    fs.writeFileSync(
+      progressPath,
+      JSON.stringify({ nextStart: start, sessionEntries: total, completed, note, updatedAt: new Date().toISOString() }, null, 2),
+      "utf8"
+    );
   };
 
   while (page < opts.maxPages) {
     const json = await listAllWithRateLimit(opts, { token, start });
     if (!json) {
-      saveProgress("限流放弃，等会儿用 --start 续扫");
+      saveProgress("限流放弃，等会儿重跑自动续扫或用 --start 续扫", { completed: false });
       await new Promise((r) => stream.end(r));
       log(`限流多次仍未通过，已保存进度（下次从 start=${start} 续）。`);
       process.exit(4);
     }
-    if (json.errno !== 0 && json.errno !== undefined) {
-      log(`接口返回 errno=${json.errno} ${json.errmsg ?? json.show_msg ?? ""}，停止。`);
-      saveProgress(`errno=${json.errno}`);
-      break;
+    const errCode = getApiErrCode(json);
+    if (errCode !== 0) {
+      const errMsg = json.error_msg ?? json.errmsg ?? json.show_msg ?? "";
+      log(`接口返回错误 code=${errCode} ${errMsg}，中止扫描。`);
+      saveProgress(`error=${errCode}`, { completed: false });
+      await new Promise((r) => stream.end(r));
+      process.exit(3);
     }
     const list = json.list || [];
     if (list.length === 0) {
-      saveProgress("已到末尾");
+      saveProgress("已到末尾", { completed: true });
       break;
     }
     for (const it of list) {
@@ -182,10 +217,10 @@ async function main() {
     page++;
     if (typeof json.cursor === "number" && json.cursor >= 0) start = json.cursor;
     else start += list.length;
-    saveProgress(`第 ${page} 页完成`);
+    saveProgress(`第 ${page} 页完成`, { completed: false });
     log(`第 ${page} 页：+${list.length} 条（本次累计 ${total}，续扫位置 start=${start}）`);
     if (!json.has_more) {
-      saveProgress("has_more=0，已到末尾");
+      saveProgress("has_more=0，已到末尾", { completed: true });
       break;
     }
     await new Promise((r) => setTimeout(r, opts.delayMs));

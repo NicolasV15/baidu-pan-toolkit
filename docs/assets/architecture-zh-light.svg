@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="540" viewBox="0 0 1200 540" role="img" aria-labelledby="arch-title-zh-light arch-desc-zh-light">
-  <title id="arch-title-zh-light">baidu-pan-toolkit v3.0.0 增强型 MCP 网关与全盘双通道架构图</title>
+  <title id="arch-title-zh-light">baidu-pan-toolkit v3.0.1 增强型 MCP 网关与全盘双通道架构图</title>
   <desc id="arch-desc-zh-light">展示 AI 客户端通过 stdio 接入增强型 MCP 网关，CLI 直连统一零依赖内核，双通道对接 19 个官方远端 SSE 工具与 7 个本地原生全盘 OpenAPI 工具。</desc>
   <defs>
     <linearGradient id="canvas-bg" x1="0" y1="0" x2="1" y2="1">

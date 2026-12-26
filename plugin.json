@@ -1,8 +1,8 @@
 {
   "name": "baidu-pan",
   "displayName": "Baidu Pan Toolkit",
-  "description": "All-in-one full-disk Baidu Netdisk toolkit (v3.0.0): enhanced MCP gateway (19 official cloud tools + 7 local native full-disk tools for upload/download/sharelink-download/move/copy/rename/read-text), unified CLI (src/pan.mjs) with 4-mode OAuth login & Agent memory backup, controllable 5-step organizing pipeline, and opt-in safe recycle-bin tool.",
-  "version": "3.0.0",
+  "description": "All-in-one full-disk Baidu Netdisk toolkit (v3.0.1): enhanced MCP gateway (19 official cloud tools + 7 local native full-disk tools for upload/download/sharelink-download/move/copy/rename/read-text), unified CLI (src/pan.mjs) with 4-mode OAuth login & Agent memory backup, controllable 5-step organizing pipeline, and opt-in safe recycle-bin tool.",
+  "version": "3.0.1",
   "author": {
     "name": "NicolasV15",
     "url": "https://github.com/NicolasV15"

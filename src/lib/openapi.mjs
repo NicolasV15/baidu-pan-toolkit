@@ -8,6 +8,8 @@
  *   - 路径保护：硬拦截对 "/" 与 "/apps" 本身的移动/重命名/删除
  */
 
+import path from "node:path";
+
 import { AUTH_ERRNOS, makeReturnLinks } from "./auth-store.mjs";
 
 export const PAN_API_BASE = "https://pan.baidu.com";
@@ -158,6 +160,22 @@ export async function listDir(
     md5: item.md5 || "",
     ...makeReturnLinks(item.path, { isdir: item.isdir === 1 }),
   }));
+}
+
+export async function listDirAll(
+  tok,
+  dir = "/",
+  { order = "name", desc = false, folderOnly = false, pageSize = 1000, apiBase = PAN_API_BASE } = {}
+) {
+  const all = [];
+  let start = 0;
+  while (true) {
+    const items = await listDir(tok, dir, { order, desc, start, limit: pageSize, folderOnly, apiBase });
+    all.push(...items);
+    if (items.length < pageSize) break;
+    start += items.length;
+  }
+  return all;
 }
 
 export async function searchFiles(
@@ -346,7 +364,7 @@ export async function fileManager(
     const p = typeof item === "string" ? item : item?.path;
     if (opera === "delete") {
       assertNotProtected(p, { blockAppsSubtree: true });
-    } else if (opera === "move" || opera === "rename") {
+    } else {
       assertNotProtected(p, { blockAppsSubtree: false });
     }
   }
@@ -375,4 +393,47 @@ export async function fileManager(
     });
   }
   return data;
+}
+
+/** 共享同步移动/复制单条路径封装（供 pan.mjs 与 bridge.mjs 共用） */
+export async function moveOrCopyPath(
+  tok,
+  opera,
+  { from, dest, newname = null, ondup = "fail", apiBase = PAN_API_BASE } = {}
+) {
+  if (opera !== "move" && opera !== "copy") {
+    throw new Error(`不支持的操作：${opera}`);
+  }
+  const normFrom = normalizeRemotePath(from);
+  const normDest = normalizeRemotePath(dest);
+  const finalName = newname || path.posix.basename(normFrom);
+  if (String(finalName).includes("/")) {
+    throw new Error("newname 不能包含斜杠 /");
+  }
+  await mkdirp(tok, normDest, { apiBase });
+  await fileManager(tok, opera, [{ path: normFrom, dest: normDest, newname: finalName }], {
+    sync: true,
+    ondup: ondup || "fail",
+    apiBase,
+  });
+  const to = joinRemotePath(normDest, finalName);
+  return { ok: true, opera, from: normFrom, to, ...makeReturnLinks(to, { isdir: false }) };
+}
+
+/** 共享同步重命名单条路径封装（供 pan.mjs 与 bridge.mjs 共用） */
+export async function renamePath(
+  tok,
+  { path: targetPath, newname, ondup = "fail", apiBase = PAN_API_BASE } = {}
+) {
+  if (!targetPath || !newname) throw new Error("缺少必填参数 path 和 newname");
+  if (String(newname).includes("/")) throw new Error("newname 不能包含斜杠 /（移动请用 move）");
+  const norm = normalizeRemotePath(targetPath);
+  await fileManager(tok, "rename", [{ path: norm, newname: String(newname) }], {
+    sync: true,
+    ondup: ondup || "fail",
+    apiBase,
+  });
+  const parent = norm.replace(/\/[^/]+$/, "") || "/";
+  const to = joinRemotePath(parent, String(newname));
+  return { ok: true, opera: "rename", from: norm, to, ...makeReturnLinks(to, { isdir: false }) };
 }

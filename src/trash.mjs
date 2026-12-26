@@ -182,6 +182,7 @@ async function main() {
   const ws = fs.createWriteStream(opts.logFile, { flags: "a", encoding: "utf8" });
   let okCount = 0;
   let failCount = 0;
+  let unverifiedCount = 0;
 
   for (let i = 0; i < todo.length; i += opts.batch) {
     const batch = todo.slice(i, i + opts.batch);
@@ -214,21 +215,44 @@ async function main() {
     }
 
     let batchOk = 0;
+    let batchUnverified = 0;
     for (let k = 0; k < batch.length; k++) {
       const p = batch[k];
       const info = infoByPath.get(p) ?? (infos.length === batch.length ? infos[k] : null);
-      const ok = info ? info.errno === 0 : res?.errno === 0;
-      const itemErrno = info ? info.errno : res?.errno;
-      ws.write(JSON.stringify({ at: new Date().toISOString(), path: p, ok, errno: itemErrno }) + "\n");
-      if (ok) {
-        okCount++;
-        batchOk++;
+      if (info) {
+        const ok = info.errno === 0;
+        ws.write(JSON.stringify({ at: new Date().toISOString(), path: p, ok, errno: info.errno }) + "\n");
+        if (ok) {
+          okCount++;
+          batchOk++;
+        } else {
+          failCount++;
+        }
       } else {
-        failCount++;
+        const unverified = res?.errno === 0;
+        ws.write(
+          JSON.stringify({
+            at: new Date().toISOString(),
+            path: p,
+            ok: false,
+            unverified,
+            status: unverified ? "submitted_unverified" : "failed",
+            errno: res?.errno ?? null,
+            taskid: res?.taskid ?? null,
+          }) + "\n"
+        );
+        if (unverified) {
+          unverifiedCount++;
+          batchUnverified++;
+        } else {
+          failCount++;
+        }
       }
     }
 
-    log(`批次 ${Math.floor(i / opts.batch) + 1}/${Math.ceil(todo.length / opts.batch)} 完成：本批成功 ${batchOk}/${batch.length}（累计 成功 ${okCount} / 失败 ${failCount}）`);
+    log(
+      `批次 ${Math.floor(i / opts.batch) + 1}/${Math.ceil(todo.length / opts.batch)} 完成：本批成功 ${batchOk}/${batch.length}${batchUnverified ? `（未核实 ${batchUnverified}）` : ""}（累计 成功 ${okCount} / 未核实 ${unverifiedCount} / 失败 ${failCount}）`
+    );
     if (res?.errno === 31034) {
       log("触发限流，等 90s");
       await sleep(90_000);
@@ -238,7 +262,8 @@ async function main() {
   }
 
   await new Promise((r) => ws.end(r));
-  log(`执行结束：已移入回收站 ${okCount} 条，失败 ${failCount} 条。日志：${opts.logFile}`);
+  log(`执行结束：已移入回收站 ${okCount} 条，未核实 ${unverifiedCount} 条，失败 ${failCount} 条。日志：${opts.logFile}`);
+  if (unverifiedCount) log("未核实项未记为成功，请核对云端回收站或改用默认同步模式重跑。");
   if (failCount) log("失败项已记录在日志里，重跑本脚本会自动跳过已成功项并重试失败项。");
 }
 

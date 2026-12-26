@@ -35,7 +35,7 @@ import {
   panFetchJson,
   resolveTargetMeta,
 } from "./openapi.mjs";
-import { withMcpClient } from "./mcp-client.mjs";
+import { assertMcpToolOk, withMcpClient } from "./mcp-client.mjs";
 
 export const SLICE_SIZE = 4 * 1024 * 1024; // 4 MiB（百度开放平台固定分片大小）
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -331,27 +331,73 @@ export async function downloadFile(
   }
   await fsp.mkdir(path.dirname(absLocal), { recursive: true });
 
-  const partPath = `${absLocal}.part`;
+  const partTag = meta.fs_id ? `.${meta.fs_id}.part` : ".part";
+  const partPath = `${absLocal}${partTag}`;
+  const partMetaPath = `${partPath}.meta.json`;
+  const expectedSource = {
+    fs_id: meta.fs_id ?? null,
+    path: meta.path,
+    size: meta.size || 0,
+    md5: meta.md5 || "",
+  };
+
   let existingSize = 0;
-  if (resume && fs.existsSync(partPath)) {
+  let partMatchesSource = false;
+  if (fs.existsSync(partMetaPath)) {
+    try {
+      const savedMeta = JSON.parse(await fsp.readFile(partMetaPath, "utf8"));
+      partMatchesSource =
+        savedMeta &&
+        savedMeta.fs_id === expectedSource.fs_id &&
+        savedMeta.path === expectedSource.path &&
+        savedMeta.size === expectedSource.size &&
+        (!expectedSource.md5 || savedMeta.md5 === expectedSource.md5);
+    } catch {
+      partMatchesSource = false;
+    }
+  }
+
+  if (resume && fs.existsSync(partPath) && partMatchesSource) {
     const pst = await fsp.stat(partPath);
     if (pst.isFile() && pst.size > 0 && (!meta.size || pst.size < meta.size)) {
       existingSize = pst.size;
     } else if (meta.size && pst.size === meta.size) {
-      await fsp.rename(partPath, absLocal);
-      return {
-        local: absLocal,
-        remote: meta.path,
-        size: meta.size,
-        resumed: true,
-        ...makeReturnLinks(meta.path, { isdir: false }),
-      };
+      let md5Ok = true;
+      if (/^[0-9a-f]{32}$/i.test(meta.md5 || "")) {
+        const { contentMd5 } = await computeFileHashes(partPath, pst.size);
+        md5Ok = contentMd5.toLowerCase() === meta.md5.toLowerCase();
+      }
+      if (md5Ok) {
+        await fsp.rename(partPath, absLocal);
+        await fsp.rm(partMetaPath, { force: true });
+        return {
+          local: absLocal,
+          remote: meta.path,
+          fs_id: meta.fs_id,
+          size: meta.size,
+          resumed: true,
+          ...makeReturnLinks(meta.path, { isdir: false }),
+        };
+      }
+      await fsp.rm(partPath, { force: true });
+      await fsp.rm(partMetaPath, { force: true });
     } else {
       await fsp.rm(partPath, { force: true });
+      await fsp.rm(partMetaPath, { force: true });
     }
-  } else if (!resume && fs.existsSync(partPath)) {
-    await fsp.rm(partPath, { force: true });
+  } else if (fs.existsSync(partPath)) {
+    if (partMatchesSource || !resume) {
+      await fsp.rm(partPath, { force: true });
+      await fsp.rm(partMetaPath, { force: true });
+    } else if (fs.existsSync(partMetaPath)) {
+      // 由本工具生成的旧来源临时文件，安全重建
+      await fsp.rm(partPath, { force: true });
+      await fsp.rm(partMetaPath, { force: true });
+    } else {
+      throw new Error(`发现未绑定来源的既有临时文件，为防误删已阻止覆盖：${partPath}`);
+    }
   }
+  await fsp.writeFile(partMetaPath, JSON.stringify(expectedSource), "utf8");
 
   const downloadUrl =
     meta.dlink + (meta.dlink.includes("?") ? "&" : "?") + `access_token=${encodeURIComponent(tok)}`;
@@ -361,6 +407,7 @@ export async function downloadFile(
   const res = await fetch(downloadUrl, { headers, redirect: "follow" });
   if (res.status === 416) {
     await fsp.rm(partPath, { force: true });
+    await fsp.rm(partMetaPath, { force: true });
     throw new Error(`断点续传范围失效（HTTP 416），已清理临时文件，请重试：${meta.path}`);
   }
   if (!res.ok && res.status !== 206) {
@@ -386,6 +433,7 @@ export async function downloadFile(
   }
   await pipeline(nodeReadable, ws);
   await fsp.rename(partPath, absLocal);
+  await fsp.rm(partMetaPath, { force: true });
 
   const finalStat = await fsp.stat(absLocal);
   return {
@@ -542,6 +590,7 @@ export async function sharelinkDownload(
       let spwd = null;
       if (resolvedPwd) {
         const vr = await cli.callTool("file_sharelink_verify", { short_url: shortUrl, pwd: resolvedPwd });
+        assertMcpToolOk(vr, "file_sharelink_verify");
         spwd = vr.parsed?.data?.spwd || vr.parsed?.spwd;
         if (!spwd) {
           throw new Error(`分享提取码校验失败：${JSON.stringify(vr.parsed)}`);
@@ -550,6 +599,7 @@ export async function sharelinkDownload(
       const listArgs = { short_url: shortUrl, dir: "" };
       if (spwd) listArgs.spwd = spwd;
       const lr = await cli.callTool("file_sharelink_list", listArgs);
+      assertMcpToolOk(lr, "file_sharelink_list");
       const items = lr.parsed?.data?.list || lr.parsed?.list || [];
       if (items.length === 0) {
         throw new Error(`分享链接内未找到可转存文件：${JSON.stringify(lr.parsed)}`);
@@ -563,6 +613,7 @@ export async function sharelinkDownload(
       if (spwd) transferArgs.spwd = spwd;
 
       const tr = await cli.callTool("file_sharelink_transfer", transferArgs);
+      assertMcpToolOk(tr, "file_sharelink_transfer");
       const taskId = tr.parsed?.data?.task_id ?? tr.parsed?.task_id;
       if (!taskId) {
         // 部分场景直接同步返回列表
@@ -576,6 +627,7 @@ export async function sharelinkDownload(
       const deadline = Date.now() + maxWaitMs;
       while (Date.now() < deadline) {
         const qr = await cli.callTool("file_sharelink_taskquery", { task_id: Number(taskId) });
+        assertMcpToolOk(qr, "file_sharelink_taskquery");
         const qdata = qr.parsed?.data || qr.parsed || {};
         if (qdata.status === "success") {
           return { status: "success", list: qdata.desc?.list || [], taskId };

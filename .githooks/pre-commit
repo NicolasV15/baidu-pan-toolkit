@@ -56,6 +56,14 @@ for f in $files; do
   esac
 done
 
+# --- 双份 Skill 入口一致性检查（防 SKILL.md 与插件内置副本漂移）-----------
+if [ -f SKILL.md ] && [ -f skills/baidu-pan-organizer/SKILL.md ]; then
+  if ! cmp -s SKILL.md skills/baidu-pan-organizer/SKILL.md; then
+    printf '\n[BLOCKED] SKILL.md 与 skills/baidu-pan-organizer/SKILL.md 内容不一致，请同步后再提交\n'
+    fail=1
+  fi
+fi
+
 if [ "$fail" -ne 0 ]; then
   printf '\n提交被拒绝：请清掉上面这些内容，确实需要时用 --no-verify（不推荐）。\n\n'
   exit 1

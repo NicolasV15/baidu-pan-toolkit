@@ -1,0 +1,13 @@
+{
+  "_comment": "通用 MCP 客户端配置示例（Antigravity: ~/.gemini/config/mcp_config.json | Cursor/Cline: mcp.json | Claude Desktop: claude_desktop_config.json）。使用前请将 /ABSOLUTE/PATH/TO/baidu-pan-toolkit 替换为本机仓库绝对路径。",
+  "mcpServers": {
+    "baidu-pan": {
+      "command": "node",
+      "args": [
+        "/ABSOLUTE/PATH/TO/baidu-pan-toolkit/src/bridge.mjs",
+        "--token-file",
+        "/ABSOLUTE/PATH/TO/baidu-pan-toolkit/baidu-pan-mcp.env"
+      ]
+    }
+  }
+}

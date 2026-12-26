@@ -1,9 +1,9 @@
 ---
 name: baidu-pan-organizer
-description: 百度网盘全盘大一统技能（v3.0.0，零外部 CLI 依赖）—— 覆盖日常全盘文件读写（上传/下载/分享下载/目录浏览/关键词·语义·正文·OCR 搜索/PDF·Word·PPT·Excel·TXT·MD 正文读取/移动/复制/重命名/建目录/分享与转存/查容量/VIP 入口/Agent 记忆备份恢复）、4 模式一键 OAuth 认证，以及可控五步大盘整理流水线与独立安全回收站。当用户提及「百度网盘 / 网盘 / 云盘 / 上传下载网盘 / 搜网盘文件 / 读网盘文档 / 整理网盘 / 找出重复文件 / 备份恢复记忆 / 网盘登录授权 / 网盘空间」时使用。
+description: 百度网盘全盘大一统技能（v3.0.1，零外部 CLI 依赖）—— 覆盖日常全盘文件读写（上传/下载/分享下载/目录浏览/关键词·语义·正文·OCR 搜索/PDF·Word·PPT·Excel·TXT·MD 正文读取/移动/复制/重命名/建目录/分享与转存/查容量/VIP 入口/Agent 记忆备份恢复）、4 模式一键 OAuth 认证，以及可控五步大盘整理流水线与独立安全回收站。当用户提及「百度网盘 / 网盘 / 云盘 / 上传下载网盘 / 搜网盘文件 / 读网盘文档 / 整理网盘 / 找出重复文件 / 备份恢复记忆 / 网盘登录授权 / 网盘空间」时使用。
 ---
 
-# 百度网盘大一统工具箱（baidu-pan-toolkit v3.0.0）
+# 百度网盘大一统工具箱（baidu-pan-toolkit v3.0.1）
 
 **单一入口、全盘 `/` 作用域、零外部 `bdpan` CLI 依赖、原生支持 macOS / Linux / Windows。**
 内置「增强型 MCP 网关（19 官方云端工具 + 7 本地原生全盘增强工具）+ 大一统 CLI `src/pan.mjs` + 可控五步大盘整理流水线 + 独立安全回收站 `src/trash.mjs`」。
@@ -64,10 +64,10 @@ node src/scan.mjs --out-dir scan-out --limit 10000 --delay 45000
 node src/dedup.mjs            # 必须：翻页会重复抓，按 fs_id 去重
 node src/check-fsid.mjs       # 自检：确认同一 fs_id 不对应多个路径
 node src/structure.mjs        # 一级 → 二级结构
-node src/analyze.mjs          # 网盘地图（类型/大文件/重复/命名问题）
+node src/analyze.mjs --in scan-out/文件清单.去重.jsonl  # 网盘地图（类型/大文件/重复/命名问题）
 
 # 3) 配置分类规则（先和用户对一遍！）
-cp configs/classify.config.example.json classify.config.json
+[ -f classify.config.json ] || cp configs/classify.config.example.json classify.config.json
 node src/plan.mjs             # → scan-out/归类方案.md，读给用户审
 
 # 4) 执行（用户明确点头之后）

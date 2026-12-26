@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-zh-light.svg">
-  <img alt="百度网盘工具箱 Baidu Pan Toolkit v3.0.0：全盘 CLI、26 工具增强型 MCP 网关、4 模式 OAuth 与五步整理流水线" src="docs/assets/hero-zh-light.svg" width="1200" height="400">
+  <img alt="百度网盘工具箱 Baidu Pan Toolkit v3.0.1：全盘 CLI、26 工具增强型 MCP 网关、4 模式 OAuth 与五步整理流水线" src="docs/assets/hero-zh-light.svg" width="1200" height="400">
 </picture>
 
 <br/>
@@ -16,7 +16,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.0" src="https://img.shields.io/badge/version-v3.0.0-2563EB?style=flat-square"></a>
+  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.1" src="https://img.shields.io/badge/version-v3.0.1-2563EB?style=flat-square"></a>
   <img alt="Node 18+" src="https://img.shields.io/badge/Node-%E2%89%A518-059669?style=flat-square&logo=node.js&logoColor=white">
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
   <img alt="Enhanced MCP 26 tools" src="https://img.shields.io/badge/MCP_Gateway-26_tools-0284C7?style=flat-square">
@@ -40,18 +40,18 @@
 
 ## 为什么选择 `baidu-pan-toolkit`
 
-百度网盘官方能力分散在闭源沙箱 CLI（仅限 `/apps/bdpan/`、缺 Windows 原生支持）与远程 SSE MCP（不支持 stdio、移除了移动/复制/重命名，且上传/下载退化为诱导装 CLI 的提示词壳子）之间。`baidu-pan-toolkit v3.0.0` 用一套零依赖 Node.js 内核将全部能力合而为一，单 Token 直管全盘根目录 `/`。
+百度网盘官方能力分散在闭源沙箱 CLI（仅限 `/apps/bdpan/`、缺 Windows 原生支持）与远程 SSE MCP（不支持 stdio、移除了移动/复制/重命名，且上传/下载退化为诱导装 CLI 的提示词壳子）之间。`baidu-pan-toolkit v3.0.1` 用一套零依赖 Node.js 内核将全部能力合而为一，单 Token 直管全盘根目录 `/`。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/comparison-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/comparison-zh-light.svg">
-  <img alt="官方双套割裂方案（bdpan 沙箱与远程 SSE MCP 壳子）与 baidu-pan-toolkit v3.0.0 全盘大一统能力对比" src="docs/assets/comparison-zh-light.svg" width="1200" height="500">
+  <img alt="官方双套割裂方案（bdpan 沙箱与远程 SSE MCP 壳子）与 baidu-pan-toolkit v3.0.1 全盘大一统能力对比" src="docs/assets/comparison-zh-light.svg" width="1200" height="500">
 </picture>
 
 <details>
 <summary><strong>展开逐项能力对比表（无障碍纯文本版）</strong></summary>
 
-| 维度 | 官方 `bdpan` CLI / 远程 MCP | `baidu-pan-toolkit` v3.0.0 |
+| 维度 | 官方 `bdpan` CLI / 远程 MCP | `baidu-pan-toolkit` v3.0.1 |
 |---|---|---|
 | **操作范围** | 仅 `/apps/bdpan/` 沙箱 | **全盘根目录 `/`**（存量目录与日常文件统一直管） |
 | **本地传输与分享直下** | 闭源 Go 二进制，无 Windows 原生；MCP 仅提示词壳子 | **零依赖 Node 原生实现**：≤4MB 单步 / >4MB 4MB 切片 + 秒传、`.part` 原子写 + `Range` 断点续传、支持目录与全盘分享直下 |
@@ -110,13 +110,13 @@ node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <
 
 | 客户端 | 接入方式 |
 |---|---|
-| **Antigravity（推荐）** | 仓库根目录执行 `agy plugin install .`（一体化安装 26 工具 MCP 网关 + 大一统 Skill），或合并 [`configs/antigravity.mcp.json`](configs/antigravity.mcp.json) |
-| **Cursor / Cline** | 合并 [`configs/cursor.mcp.json`](configs/cursor.mcp.json) 至 `mcp.json`，将 [`SKILL.md`](SKILL.md) 放入技能目录 |
-| **Claude Desktop** | 合并 [`configs/claude_desktop_config.json`](configs/claude_desktop_config.json) 至 `claude_desktop_config.json` |
+| **Antigravity（推荐）** | 仓库根目录执行 `agy plugin install .`（一体化安装 26 工具 MCP 网关 + 大一统 Skill），或合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `~/.gemini/config/mcp_config.json`（替换绝对路径） |
+| **Cursor / Cline** | 合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `mcp.json`（替换绝对路径），并将 [`SKILL.md`](SKILL.md) 放入技能目录 |
+| **Claude Desktop** | 合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `claude_desktop_config.json`（替换绝对路径） |
 | **其他（DSH 等）** | 展开下方折叠区查看配置路径 |
 
 > [!NOTE]
-> **凭据模式区别**：Antigravity 插件内置 [`mcp_config.json`](mcp_config.json) 通过环境变量注入 `BAIDU_PAN_TOKEN`，且环境变量优先级高于 `--token-file`（会跳过文件模式下的 `refresh_token` 自动续期）。若需启用 Device Code 自动续期，请先撤掉环境变量 `BAIDU_PAN_TOKEN` 注入，再参考 `configs/*.mcp.json` 通过 `--token-file .../baidu-pan-mcp.env` 加载凭据文件。
+> **凭据模式区别**：Antigravity 插件内置 [`mcp_config.json`](mcp_config.json) 通过环境变量注入 `BAIDU_PAN_TOKEN`，且环境变量优先级高于 `--token-file`（会跳过文件模式下的 `refresh_token` 自动续期）。若需启用 Device Code 自动续期，请先撤掉环境变量 `BAIDU_PAN_TOKEN` 注入，再参考 [`configs/mcp.example.json`](configs/mcp.example.json) 通过 `--token-file .../baidu-pan-mcp.env` 加载凭据文件。
 
 <details>
 <summary><strong>DSH / DeepSeek Harness 接入配置</strong></summary>
@@ -241,7 +241,7 @@ node src/structure.mjs && node src/analyze.mjs --in scan-out/文件清单.去重
 node src/plan.mjs
 
 # 4a. 先干跑预览，并人工完整审核 scan-out/归类方案.md 与 scan-out/迁移清单.csv
-# 注意：配置中标 `?` 的待确认项不进 CSV 但当前仍会被 apply.mjs 执行，实搬前请先清空所有待确认项并重跑 plan.mjs 与干跑复核
+# 说明：apply.mjs / verify.mjs 严格只消费 plan.moves，配置中标 `?` 的待确认项不会被移动
 node src/apply.mjs
 ```
 
@@ -285,9 +285,10 @@ baidu-pan-toolkit/
 │   ├── bridge.mjs         # 增强型 MCP 网关（19 官方云端 + 7 本地原生全盘工具）
 │   ├── lib/
 │   │   ├── auth-store.mjs # 统一 .env 读写(0600) / OAuth 自动续期 / 直达链接生成
-│   │   ├── openapi.mjs    # 开放平台 REST 全家桶与路径安全护栏
-│   │   ├── mcp-client.mjs # 轻量共享远端 SSE 客户端
-│   │   ├── transfer.mjs   # 原生切片秒传、断点续传下载与纯文本直读
+│   │   ├── format.mjs     # 共享版本号、VIP/容量/时间格式化与严格布尔参数解析
+│   │   ├── openapi.mjs    # 开放平台 REST 全家桶、共享移动/复制/重命名与路径保护
+│   │   ├── mcp-client.mjs # 共享 SSE 分帧解析器、工具错误校验与远端客户端
+│   │   ├── transfer.mjs   # 原生切片秒传、来源绑定断点续传下载与纯文本直读
 │   │   └── memory.mjs     # 通用 Agent 记忆/工作区云端备份与防丢恢复引擎
 │   ├── scan.mjs           # 全盘扫描（断点续扫 + 限流退避）
 │   ├── dedup.mjs          # 按 fs_id 去重
@@ -298,7 +299,7 @@ baidu-pan-toolkit/
 │   ├── apply.mjs          # 迁移执行器（干跑 / 同步批量 / 留痕）
 │   ├── verify.mjs         # 按 fs_id 权威核对
 │   └── trash.mjs          # 独立安全回收站执行器（干跑 / 保护 /apps / 可恢复）
-├── configs/               # Antigravity / Cursor / Claude Desktop / DSH 配置示例
+├── configs/               # 统一 MCP 配置模板 (mcp.example.json) / DSH 补丁 / 分类规则示例
 ├── docs/
 │   ├── assets/            # 16 张中英双语 × 深浅自适应原生矢量 SVG
 │   └── pitfalls.md        # 41.3 万条目 / 9.7 TB 实战避坑指南

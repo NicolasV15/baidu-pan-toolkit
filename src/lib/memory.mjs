@@ -14,8 +14,10 @@ import os from "node:os";
 import path from "node:path";
 
 import { makeReturnLinks } from "./auth-store.mjs";
-import { PAN_API_BASE, joinRemotePath, listDir, mkdirp, normalizeRemotePath } from "./openapi.mjs";
-import { downloadFile, uploadFile } from "./transfer.mjs";
+import { PAN_API_BASE, joinRemotePath, listDirAll, mkdirp, normalizeRemotePath } from "./openapi.mjs";
+import { downloadFile, readTextFile, uploadFile } from "./transfer.mjs";
+
+const MANIFEST_FILENAME = ".baidu-pan-manifest.json";
 
 const CLAW_CORE_FILES = [
   "AGENTS.md",
@@ -75,8 +77,8 @@ async function collectFiles(workspaceDir, mode) {
     return out;
   }
 
-  // custom 模式：递归收集普通文件（跳过 .git / node_modules / .backup-before-restore / .DS_Store）
-  const IGNORE = new Set([".git", "node_modules", ".backup-before-restore", ".DS_Store"]);
+  // custom 模式：递归收集普通文件（跳过 .git / node_modules / .backup-before-restore / .DS_Store 与本工具隔离元数据）
+  const IGNORE = new Set([".git", "node_modules", ".backup-before-restore", ".DS_Store", MANIFEST_FILENAME]);
   const walk = async (cur, prefix) => {
     const entries = await fsp.readdir(cur, { withFileTypes: true });
     for (const e of entries) {
@@ -132,7 +134,7 @@ export async function backupMemory(
   }
 
   const manifest = {
-    version: "1.0",
+    version: "1.1",
     created_at: new Date().toISOString(),
     backup_id: ts,
     agent: detected.agent,
@@ -144,7 +146,7 @@ export async function backupMemory(
   const tmpManifest = path.join(os.tmpdir(), `baidu-pan-manifest-${process.pid}-${Date.now()}.json`);
   try {
     await fsp.writeFile(tmpManifest, JSON.stringify(manifest, null, 2), "utf8");
-    await uploadFile(tok, tmpManifest, joinRemotePath(backupRemote, "manifest.json"), {
+    await uploadFile(tok, tmpManifest, joinRemotePath(backupRemote, MANIFEST_FILENAME), {
       ondup: "overwrite",
       apiBase,
       dataBase,
@@ -172,7 +174,7 @@ export async function listMemoryBackups(
   const rootRemote = resolveRemoteMemoryRoot({ remoteBase, agent: resolvedAgent, device });
   let items;
   try {
-    items = await listDir(tok, rootRemote, { order: "time", desc: true, folderOnly: true, apiBase });
+    items = await listDirAll(tok, rootRemote, { order: "time", desc: true, folderOnly: true, apiBase });
   } catch (err) {
     if (err.errno === -9) return { remote_root: rootRemote, backups: [] };
     throw err;
@@ -210,16 +212,52 @@ export async function restoreMemory(
   }
 
   const remoteFiles = [];
+  let manifestItem = null;
+  let legacyManifestItem = null;
   const walkRemote = async (cur, prefix) => {
-    const items = await listDir(tok, cur, { apiBase });
+    const items = await listDirAll(tok, cur, { apiBase });
     for (const it of items) {
-      if (it.name === "manifest.json" && !prefix) continue;
+      if (!prefix && it.name === MANIFEST_FILENAME) {
+        manifestItem = it;
+        continue;
+      }
+      if (!prefix && it.name === "manifest.json") {
+        legacyManifestItem = it;
+      }
       const rel = prefix ? `${prefix}/${it.name}` : it.name;
       if (it.isdir) await walkRemote(it.path, rel);
       else remoteFiles.push({ rel, path: it.path, fs_id: it.fs_id, size: it.size });
     }
   };
   await walkRemote(matched.path, "");
+
+  // 读取隔离清单（兼容旧版未隔离 manifest.json：仅当无新清单且内容匹配 backup_id 时才视为工具元数据）
+  let manifestData = null;
+  if (manifestItem) {
+    try {
+      const mRes = await readTextFile(tok, manifestItem.fs_id, { apiBase });
+      manifestData = JSON.parse(mRes.content);
+    } catch {}
+  } else if (legacyManifestItem) {
+    try {
+      const mRes = await readTextFile(tok, legacyManifestItem.fs_id, { apiBase });
+      const parsed = JSON.parse(mRes.content);
+      if (parsed && parsed.backup_id === matched.backup_id && Array.isArray(parsed.files)) {
+        manifestData = parsed;
+        const idx = remoteFiles.findIndex((f) => f.rel === "manifest.json");
+        if (idx >= 0) remoteFiles.splice(idx, 1);
+      }
+    } catch {}
+  }
+
+  let manifestMissing = [];
+  if (manifestData && Array.isArray(manifestData.files)) {
+    const foundSet = new Set(remoteFiles.map((f) => f.rel));
+    manifestMissing = manifestData.files.map((x) => x.path).filter((p) => !foundSet.has(p));
+    if (manifestMissing.length > 0 && go) {
+      throw new Error(`备份清单校验失败，云端缺失 ${manifestMissing.length} 个文件：${manifestMissing.slice(0, 5).join(", ")}`);
+    }
+  }
 
   if (!go) {
     return {
@@ -228,6 +266,8 @@ export async function restoreMemory(
       remote_dir: matched.path,
       target_workspace: detected.workspaceDir,
       file_count: remoteFiles.length,
+      manifest_verified: Boolean(manifestData),
+      manifest_missing: manifestMissing,
       files: remoteFiles.map((f) => f.rel),
       note: "干跑预览。确认恢复请加 --go（恢复前会自动在本地创建 .backup-before-restore 防丢快照）",
       ...makeReturnLinks(matched.path, { isdir: true }),

@@ -16,17 +16,18 @@ import { fileURLToPath } from "node:url";
 
 import { runAuthCommand } from "./auth.mjs";
 import { ensureValidToken, makeReturnLinks } from "./lib/auth-store.mjs";
-import { withMcpClient } from "./lib/mcp-client.mjs";
+import { VERSION, fmtTime, formatVipLabel, humanBytes, parseBoolFlag } from "./lib/format.mjs";
+import { assertMcpToolOk, withMcpClient } from "./lib/mcp-client.mjs";
 import { backupMemory, listMemoryBackups, restoreMemory } from "./lib/memory.mjs";
 import {
-  fileManager,
   getFileMetasByIds,
   getQuota,
   getUserInfo,
-  joinRemotePath,
   listDir,
   mkdirp,
+  moveOrCopyPath,
   normalizeRemotePath,
+  renamePath,
   resolveTargetMeta,
   searchFiles,
 } from "./lib/openapi.mjs";
@@ -39,8 +40,6 @@ import {
 } from "./lib/transfer.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = "3.0.0";
-const VIP_LABELS = { 0: "普通用户", 1: "普通会员 (VIP)", 2: "超级会员 (SVIP)" };
 const PURE_TEXT_EXTS = new Set([
   ".txt", ".md", ".markdown", ".json", ".csv", ".tsv", ".log", ".ini", ".cfg", ".conf",
   ".yml", ".yaml", ".toml", ".xml", ".html", ".htm", ".css", ".js", ".mjs", ".cjs", ".ts",
@@ -50,19 +49,11 @@ const ASYNC_DOC_EXTS = new Set([".doc", ".docx", ".pdf", ".ppt", ".pptx", ".xls"
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function humanBytes(n) {
-  n = Number(n) || 0;
-  if (n >= 1024 ** 4) return (n / 1024 ** 4).toFixed(2) + " TB";
-  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(2) + " GB";
-  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(1) + " MB";
-  if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
-  return `${n} B`;
-}
-
-function fmtTime(sec) {
-  if (!sec) return "-";
-  return new Date(Number(sec) * 1000).toISOString().replace("T", " ").slice(0, 16);
-}
+const BOOL_FLAGS = new Set([
+  "go", "overwrite", "newcopy", "force-slice", "no-resume", "desc", "folder",
+  "semantic", "ocr", "card", "video", "audio", "wait", "fetch-bos", "json",
+  "show-fsid", "help",
+]);
 
 function parseCli(argv) {
   const cmd = argv[0];
@@ -80,7 +71,9 @@ function parseCli(argv) {
     if (a.startsWith("--")) {
       const eq = a.indexOf("=");
       if (eq > 0) {
-        flags[a.slice(2, eq)] = a.slice(eq + 1);
+        const k = a.slice(2, eq);
+        const v = a.slice(eq + 1);
+        flags[k] = BOOL_FLAGS.has(k) ? parseBoolFlag(v, k) : v;
       } else {
         const k = a.slice(2);
         if (VALUE_FLAGS.has(k) && i + 1 < rest.length) flags[k] = rest[++i];
@@ -215,7 +208,7 @@ async function main() {
       authenticated: true,
       baidu_name: u.baidu_name || u.netdisk_name || "(已登录)",
       vip_type: u.vip_type ?? 0,
-      vip_label: VIP_LABELS[u.vip_type] || `VIP(${u.vip_type})`,
+      vip_label: formatVipLabel(u.vip_type),
     };
     if (flags.json) outJson(data);
     else console.log(`${data.baidu_name}（${data.vip_label}）`);
@@ -350,8 +343,8 @@ async function main() {
     if (flags.category) mcpArgs.category = String(flags.category).split(",").map(Number);
 
     const res = await withMcpClient(tok, async (cli) => {
-      const { parsed } = await cli.callTool("file_semantics_search", mcpArgs);
-      return parsed;
+      const callRes = await cli.callTool("file_semantics_search", mcpArgs);
+      return assertMcpToolOk(callRes, "file_semantics_search");
     });
 
     const rawList = Array.isArray(res?.data)
@@ -451,6 +444,7 @@ async function main() {
 
       const asyncRes = await withMcpClient(tok, async (cli) => {
         const cr = await cli.callTool("file_content_create", createArgs);
+        assertMcpToolOk(cr, "file_content_create");
         const taskid = String(cr.parsed?.data?.task_id ?? cr.parsed?.data?.taskid ?? cr.parsed?.task_id ?? cr.parsed?.taskid ?? "");
         if (!taskid) {
           throw new Error(`创建文档正文解析任务失败：${JSON.stringify(cr.parsed)}`);
@@ -464,6 +458,7 @@ async function main() {
         while (Date.now() < deadline) {
           await sleep(pollMs);
           const gr = await cli.callTool("file_content_get", { taskid });
+          assertMcpToolOk(gr, "file_content_get");
           const gd = gr.parsed?.data || gr.parsed || {};
           if (gd.status && gd.status !== "running") {
             return { status: gd.status, taskid, files: gd.files || [] };
@@ -527,7 +522,8 @@ async function main() {
     if (!taskid) throw new Error("用法：node src/pan.mjs get-content-result <taskid> [--fetch-bos]");
     const gd = await withMcpClient(tok, async (cli) => {
       const gr = await cli.callTool("file_content_get", { taskid: String(taskid) });
-      return gr.parsed?.data || gr.parsed || {};
+      const parsed = assertMcpToolOk(gr, "file_content_get");
+      return parsed?.data || parsed || {};
     });
     const files = Array.isArray(gd.files) ? gd.files : [];
     // 补齐路径与回端查看链接
@@ -638,12 +634,13 @@ async function main() {
     const res = await withMcpClient(tok, async (cli) => {
       const args = { fsid_list: fsidList, period, pwd };
       if (flags.remark) args.remark = String(flags.remark);
-      const { parsed } = await cli.callTool("file_sharelink_set", args);
-      return parsed;
+      const callRes = await cli.callTool("file_sharelink_set", args);
+      return assertMcpToolOk(callRes, "file_sharelink_set");
     });
-    if (flags.json) outJson({ paths: metas.map((m) => m.path), period, pwd, result: res });
+    const link = res?.data?.link || res?.link || res?.data?.short_url;
+    if (!link) throw new Error(`分享链接生成失败，未返回链接：${JSON.stringify(res)}`);
+    if (flags.json) outJson({ paths: metas.map((m) => m.path), period, pwd, link, result: res });
     else {
-      const link = res?.data?.link || res?.link || res?.data?.short_url || JSON.stringify(res);
       console.log(`✅ 分享链接已生成：${link}  提取码：${pwd}  有效期：${period === 0 ? "永久" : `${period} 天`}`);
     }
     return;
@@ -657,7 +654,9 @@ async function main() {
       let spwd = null;
       if (pwd) {
         const vr = await cli.callTool("file_sharelink_verify", { short_url: shortUrl, pwd });
+        assertMcpToolOk(vr, "file_sharelink_verify");
         spwd = vr.parsed?.data?.spwd || vr.parsed?.spwd;
+        if (!spwd) throw new Error(`提取码校验失败，未返回 spwd：${JSON.stringify(vr.parsed)}`);
       }
       const args = { short_url: shortUrl, dir: flags.dir || "" };
       if (spwd) args.spwd = spwd;
@@ -666,7 +665,7 @@ async function main() {
         args.page_size = Number(flags["page-size"]) || 50;
       }
       const lr = await cli.callTool("file_sharelink_list", args);
-      return lr.parsed;
+      return assertMcpToolOk(lr, "file_sharelink_list");
     });
     const list = res?.data?.list || res?.list || [];
     if (flags.json) outJson({ count: list.length, list });
@@ -689,7 +688,9 @@ async function main() {
       let spwd = null;
       if (pwd) {
         const vr = await cli.callTool("file_sharelink_verify", { short_url: shortUrl, pwd });
+        assertMcpToolOk(vr, "file_sharelink_verify");
         spwd = vr.parsed?.data?.spwd || vr.parsed?.spwd;
+        if (!spwd) throw new Error(`提取码校验失败，未返回 spwd：${JSON.stringify(vr.parsed)}`);
       }
       let fsids;
       if (flags.fsids) {
@@ -698,25 +699,39 @@ async function main() {
         const listArgs = { short_url: shortUrl, dir: "" };
         if (spwd) listArgs.spwd = spwd;
         const lr = await cli.callTool("file_sharelink_list", listArgs);
+        assertMcpToolOk(lr, "file_sharelink_list");
         const list = lr.parsed?.data?.list || lr.parsed?.list || [];
         fsids = list.map((x) => String(x.fsid ?? x.fs_id));
       }
+      if (fsids.length === 0) throw new Error("分享链接中未找到可转存的 fs_id");
       const tArgs = { short_url: shortUrl, fsid_list: JSON.stringify(fsids), to_path: normTo };
       if (spwd) tArgs.spwd = spwd;
       const tr = await cli.callTool("file_sharelink_transfer", tArgs);
+      assertMcpToolOk(tr, "file_sharelink_transfer");
       const taskId = tr.parsed?.data?.task_id ?? tr.parsed?.task_id;
       if (flags.wait && taskId) {
         const deadline = Date.now() + 120_000;
         while (Date.now() < deadline) {
           await sleep(2000);
           const qr = await cli.callTool("file_sharelink_taskquery", { task_id: Number(taskId) });
+          assertMcpToolOk(qr, "file_sharelink_taskquery");
           const qd = qr.parsed?.data || qr.parsed || {};
-          if (qd.status === "success" || qd.status === "fail") {
-            return { status: qd.status, task_id: taskId, to_path: normTo, desc: qd.desc, ...makeReturnLinks(normTo, { isdir: true }) };
+          if (qd.status === "success") {
+            return { status: "success", task_id: taskId, to_path: normTo, desc: qd.desc, ...makeReturnLinks(normTo, { isdir: true }) };
+          }
+          if (qd.status === "fail") {
+            throw new Error(`转存任务失败（task_id=${taskId}）：${JSON.stringify(qd)}`);
           }
         }
       }
-      return { status: taskId ? "submitted" : "done", task_id: taskId || null, to_path: normTo, raw: tr.parsed, ...makeReturnLinks(normTo, { isdir: true }) };
+      if (taskId) {
+        return { status: "submitted", task_id: taskId, to_path: normTo, raw: tr.parsed, ...makeReturnLinks(normTo, { isdir: true }) };
+      }
+      const directList = tr.parsed?.data?.list || tr.parsed?.list;
+      if (Array.isArray(directList) && directList.length > 0) {
+        return { status: "success", task_id: null, to_path: normTo, list: directList, ...makeReturnLinks(normTo, { isdir: true }) };
+      }
+      throw new Error(`转存未返回 task_id 或成功清单：${JSON.stringify(tr.parsed)}`);
     });
     if (flags.json) outJson(out);
     else console.log(`转存状态：${out.status}（目标：${out.to_path}${out.task_id ? `，task_id=${out.task_id}` : ""}） ${out.return_markdown}`);
@@ -735,36 +750,28 @@ async function main() {
   if (cmd === "mv" || cmd === "cp") {
     const [from, destDir] = pos;
     if (!from || !destDir) throw new Error(`用法：node src/pan.mjs ${cmd} <源路径> <目标目录> [--newname <名>]`);
-    const normFrom = normalizeRemotePath(from);
-    const normDest = normalizeRemotePath(destDir);
-    const newname = flags.newname || path.posix.basename(normFrom);
-    await mkdirp(tok, normDest);
     const opera = cmd === "mv" ? "move" : "copy";
-    await fileManager(tok, opera, [{ path: normFrom, dest: normDest, newname }], {
-      sync: true,
+    const out = await moveOrCopyPath(tok, opera, {
+      from,
+      dest: destDir,
+      newname: flags.newname || null,
       ondup: flags.ondup || "fail",
     });
-    const finalPath = joinRemotePath(normDest, newname);
-    const out = { opera, from: normFrom, to: finalPath, ...makeReturnLinks(finalPath, { isdir: false }) };
     if (flags.json) outJson(out);
-    else console.log(`✅ ${opera === "move" ? "移动" : "复制"}完成：${normFrom} → ${finalPath} ${out.return_markdown}`);
+    else console.log(`✅ ${opera === "move" ? "移动" : "复制"}完成：${out.from} → ${out.to} ${out.return_markdown}`);
     return;
   }
 
   if (cmd === "rename") {
     const [target, newname] = pos;
     if (!target || !newname) throw new Error("用法：node src/pan.mjs rename <源路径> <新名称>");
-    if (newname.includes("/")) throw new Error("新名称不能包含斜杠 /（移动请用 mv）");
-    const norm = normalizeRemotePath(target);
-    await fileManager(tok, "rename", [{ path: norm, newname }], {
-      sync: true,
+    const out = await renamePath(tok, {
+      path: target,
+      newname,
       ondup: flags.ondup || "fail",
     });
-    const parent = norm.replace(/\/[^/]+$/, "") || "/";
-    const finalPath = joinRemotePath(parent, newname);
-    const out = { opera: "rename", from: norm, to: finalPath, ...makeReturnLinks(finalPath, { isdir: false }) };
     if (flags.json) outJson(out);
-    else console.log(`✅ 重命名完成：${norm} → ${finalPath} ${out.return_markdown}`);
+    else console.log(`✅ 重命名完成：${out.from} → ${out.to} ${out.return_markdown}`);
     return;
   }
 

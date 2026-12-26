@@ -7,9 +7,37 @@
  *   - file_sharelink_set / verify / list / transfer / taskquery（分享与转存全家桶）
  */
 
+import { VERSION } from "./format.mjs";
+
 export const DEFAULT_MCP_SSE_URL = "https://mcp-pan.baidu.com/sse";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 共享 SSE 事件流解析器（按空行分帧，支持多行 data，供 mcp-client 与 bridge 共用） */
+export function createSseParser(onEvent) {
+  let buf = "";
+  const sep = /\r?\n\r?\n/;
+  return (chunk) => {
+    buf += chunk;
+    let m;
+    while ((m = sep.exec(buf)) !== null) {
+      const frame = buf.slice(0, m.index);
+      buf = buf.slice(m.index + m[0].length);
+      let event = "message";
+      const dataLines = [];
+      for (const line of frame.split(/\r?\n/)) {
+        if (line.startsWith(":")) continue;
+        const idx = line.indexOf(":");
+        const field = idx === -1 ? line : line.slice(0, idx);
+        let val = idx === -1 ? "" : line.slice(idx + 1);
+        if (val.startsWith(" ")) val = val.slice(1);
+        if (field === "event") event = val;
+        else if (field === "data") dataLines.push(val);
+      }
+      onEvent(event, dataLines.join("\n"));
+    }
+  };
+}
 
 export function parseMcpToolResult(res) {
   const t = res?.content?.[0]?.text;
@@ -21,8 +49,30 @@ export function parseMcpToolResult(res) {
   }
 }
 
+/** 统一校验 MCP 工具返回是否出错（isError / 非零 errno / error_no / error_code / error） */
+export function assertMcpToolOk(callRes, label = "MCP 工具") {
+  const raw = callRes?.raw;
+  const parsed = callRes?.parsed;
+  if (raw?.isError) {
+    const detail = parsed?.error_msg || parsed?.errmsg || parsed?.error || parsed?.raw || JSON.stringify(parsed ?? raw);
+    throw new Error(`${label} 调用失败：${detail}`);
+  }
+  if (parsed && typeof parsed === "object") {
+    for (const k of ["errno", "error_no", "error_code"]) {
+      if (parsed[k] !== undefined && parsed[k] !== null && Number(parsed[k]) !== 0) {
+        const msg = parsed.errmsg || parsed.error_msg || parsed.show_msg || parsed.message || "";
+        throw new Error(`${label} 失败（${k}=${parsed[k]}）${msg ? `：${msg}` : ""}`);
+      }
+    }
+    if (typeof parsed.error === "string" && parsed.error.trim()) {
+      throw new Error(`${label} 失败：${parsed.error}`);
+    }
+  }
+  return parsed;
+}
+
 export class McpSseClient {
-  constructor(token, { sseUrl = DEFAULT_MCP_SSE_URL, clientName = "baidu-pan-toolkit", clientVersion = "3.0.0" } = {}) {
+  constructor(token, { sseUrl = DEFAULT_MCP_SSE_URL, clientName = "baidu-pan-toolkit", clientVersion = VERSION } = {}) {
     this.token = token;
     this.sseUrl = sseUrl;
     this.clientName = clientName;
@@ -50,46 +100,26 @@ export class McpSseClient {
     }
     if (!res.body) throw new Error("MCP SSE 响应无可读流");
 
-    let buf = "";
-    const sep = /\r?\n\r?\n/;
-    const feed = (chunk) => {
-      buf += chunk;
-      let m;
-      while ((m = sep.exec(buf)) !== null) {
-        const frame = buf.slice(0, m.index);
-        buf = buf.slice(m.index + m[0].length);
-        let event = "message";
-        const dataLines = [];
-        for (const line of frame.split(/\r?\n/)) {
-          if (line.startsWith(":")) continue;
-          const idx = line.indexOf(":");
-          const field = idx === -1 ? line : line.slice(0, idx);
-          let val = idx === -1 ? "" : line.slice(idx + 1);
-          if (val.startsWith(" ")) val = val.slice(1);
-          if (field === "event") event = val;
-          else if (field === "data") dataLines.push(val);
+    const feed = createSseParser((event, payload) => {
+      if (event === "endpoint") {
+        this.endpoint = new URL(payload, this.sseUrl).toString();
+      } else if (payload && event !== "ping") {
+        let msg;
+        try {
+          msg = JSON.parse(payload);
+        } catch {
+          return;
         }
-        const payload = dataLines.join("\n");
-        if (event === "endpoint") {
-          this.endpoint = new URL(payload, this.sseUrl).toString();
-        } else if (payload && event !== "ping") {
-          let msg;
-          try {
-            msg = JSON.parse(payload);
-          } catch {
-            continue;
-          }
-          if (msg && msg.id !== undefined && msg.id !== null) {
-            const p = this.pending.get(msg.id);
-            if (p) {
-              this.pending.delete(msg.id);
-              if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
-              else p.resolve(msg.result);
-            }
+        if (msg && msg.id !== undefined && msg.id !== null) {
+          const p = this.pending.get(msg.id);
+          if (p) {
+            this.pending.delete(msg.id);
+            if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+            else p.resolve(msg.result);
           }
         }
       }
-    };
+    });
 
     const dec = new TextDecoder();
     (async () => {

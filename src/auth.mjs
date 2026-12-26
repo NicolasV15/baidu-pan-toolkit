@@ -38,23 +38,14 @@ import {
   resolveAuth,
   writeEnvFile,
 } from "./lib/auth-store.mjs";
+import { formatVipLabel, humanBytes } from "./lib/format.mjs";
 import { getQuota, getUserInfo } from "./lib/openapi.mjs";
 
 const OFFICIAL_MCP_README_API = "https://api.github.com/repos/baidu-netdisk/mcp/readme";
 const OFFICIAL_MCP_README_RAW = "https://raw.githubusercontent.com/baidu-netdisk/mcp/main/README.md";
-const VIP_LABELS = { 0: "普通用户", 1: "普通会员 (VIP)", 2: "超级会员 (SVIP)" };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => process.stderr.write(`[auth] ${a.join(" ")}\n`);
-
-function humanBytes(n) {
-  n = Number(n) || 0;
-  if (n >= 1024 ** 4) return (n / 1024 ** 4).toFixed(2) + " TB";
-  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(2) + " GB";
-  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(1) + " MB";
-  if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
-  return `${n} B`;
-}
 
 /** 从官方 baidu-netdisk/mcp README 动态提取最新个人限时体验 client_id（离线自动回退内置值） */
 export async function fetchLatestTrialClientId({ offline = false } = {}) {
@@ -156,18 +147,21 @@ async function verifyAndPersistToken({
     : null;
 
   const envFile = findEnvFile(tokenFile);
-  const patch = { BAIDU_PAN_TOKEN: accessToken };
-  if (expiresAt) patch.BAIDU_PAN_TOKEN_EXPIRES_AT = expiresAt;
-  if (refreshToken) patch.BAIDU_PAN_REFRESH_TOKEN = refreshToken;
-  if (clientId) patch.BAIDU_PAN_CLIENT_ID = clientId;
-  if (clientSecret) patch.BAIDU_PAN_CLIENT_SECRET = clientSecret;
+  // 整组原子替换认证凭据，防止换号或切回个人体验模式后残留旧账号的 refresh_token/client 凭据
+  const patch = {
+    BAIDU_PAN_TOKEN: accessToken,
+    BAIDU_PAN_TOKEN_EXPIRES_AT: expiresAt || null,
+    BAIDU_PAN_REFRESH_TOKEN: refreshToken || null,
+    BAIDU_PAN_CLIENT_ID: clientId || null,
+    BAIDU_PAN_CLIENT_SECRET: clientSecret || null,
+  };
   writeEnvFile(envFile, patch);
 
   const summary = {
     authenticated: true,
     baidu_name: uinfo.baidu_name || uinfo.netdisk_name || "(已登录)",
     vip_type: uinfo.vip_type ?? 0,
-    vip_label: VIP_LABELS[uinfo.vip_type] || `VIP(${uinfo.vip_type})`,
+    vip_label: formatVipLabel(uinfo.vip_type),
     env_file: envFile,
     token_masked: maskToken(accessToken),
     expires_at: expiresAt,
@@ -557,7 +551,7 @@ async function cmdStatus(opts) {
       out.user = {
         name: uinfo.baidu_name || uinfo.netdisk_name || "(已登录)",
         vip_type: uinfo.vip_type ?? 0,
-        vip_label: VIP_LABELS[uinfo.vip_type] || `VIP(${uinfo.vip_type})`,
+        vip_label: formatVipLabel(uinfo.vip_type),
       };
       out.quota = {
         total_bytes: quota.total,

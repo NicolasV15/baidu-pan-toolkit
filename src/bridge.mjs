@@ -21,19 +21,25 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { ensureValidToken, isAuthError, makeReturnLinks, maskToken, resolveAuth } from "./lib/auth-store.mjs";
-import { fileManager, joinRemotePath, mkdirp, normalizeRemotePath } from "./lib/openapi.mjs";
+import { ensureValidToken, isAuthError, maskToken, resolveAuth } from "./lib/auth-store.mjs";
+import { VERSION } from "./lib/format.mjs";
+import { DEFAULT_MCP_SSE_URL, createSseParser } from "./lib/mcp-client.mjs";
+import { moveOrCopyPath, renamePath } from "./lib/openapi.mjs";
 import { downloadPath, readTextFile, sharelinkDownload, uploadPath } from "./lib/transfer.mjs";
 
-const DEFAULT_SSE = "https://mcp-pan.baidu.com/sse";
 const PROTOCOL_VERSION = "2025-06-18";
+
+/** 安全红线：过滤/拦截任何上游可能新增的删除或清空类工具 */
+export function isBlockedDeleteTool(name) {
+  return /(?:^|[_-])(delete|remove|trash|recycle|purge|unlink|rm)(?:$|[_-])/i.test(String(name || ""));
+}
 
 function log(...a) {
   process.stderr.write(`[baidu-pan-bridge] ${a.join(" ")}\n`);
 }
 
 function parseArgs(argv) {
-  const o = { sseUrl: DEFAULT_SSE, token: null, tokenFile: null, selftest: false, passthrough: false };
+  const o = { sseUrl: DEFAULT_MCP_SSE_URL, token: null, tokenFile: null, selftest: false, passthrough: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--sse-url") o.sseUrl = argv[++i];
@@ -43,32 +49,6 @@ function parseArgs(argv) {
     else if (a === "--passthrough") o.passthrough = true;
   }
   return o;
-}
-
-/** 极简 SSE 事件解析：按空行分帧，取 event/data 字段（data 可多行）。 */
-function makeSseParser(onEvent) {
-  let buf = "";
-  const sep = /\r?\n\r?\n/;
-  return (chunk) => {
-    buf += chunk;
-    let m;
-    while ((m = sep.exec(buf)) !== null) {
-      const frame = buf.slice(0, m.index);
-      buf = buf.slice(m.index + m[0].length);
-      let event = "message";
-      const dataLines = [];
-      for (const line of frame.split(/\r?\n/)) {
-        if (line.startsWith(":")) continue;
-        const colon = line.indexOf(":");
-        const field = colon === -1 ? line : line.slice(0, colon);
-        let value = colon === -1 ? "" : line.slice(colon + 1);
-        if (value.startsWith(" ")) value = value.slice(1);
-        if (field === "event") event = value;
-        else if (field === "data") dataLines.push(value);
-      }
-      onEvent(event, dataLines.join("\n"));
-    }
-  };
 }
 
 /**
@@ -211,20 +191,27 @@ export function normalizeMakeDirArgs(params) {
 
 export function patchToolsListResult(result) {
   if (!result || !Array.isArray(result.tools)) return result;
+  const filtered = [];
   for (const tool of result.tools) {
+    if (isBlockedDeleteTool(tool?.name)) {
+      log(`安全护栏已过滤上游删除类工具：${tool.name}`);
+      continue;
+    }
     if (tool?.name === "make_dir" && tool?.inputSchema?.properties?.path) {
       tool.inputSchema.properties.path.description =
         "创建文件夹的绝对路径，直接传原始 UTF-8 路径（以 / 开头），不要手动 urlencode（百度服务端不会解码，传 %2F 会在根目录误建字面量文件夹；桥接层已内置自动解码兜底）。";
     }
+    filtered.push(tool);
   }
-  return result;
+  return { ...result, tools: filtered };
 }
 
-/** 合并官方远端工具清单与本地原生增强工具（替换壳子 + 补齐缺失） */
+/** 合并官方远端工具清单与本地原生增强工具（替换壳子 + 补齐缺失 + 过滤删除工具） */
 export function mergeEnhancedTools(remoteTools) {
   const out = [];
   const seen = new Set();
   for (const t of remoteTools || []) {
+    if (isBlockedDeleteTool(t?.name)) continue;
     if (LOCAL_TOOL_MAP.has(t.name)) {
       out.push(LOCAL_TOOL_MAP.get(t.name));
       seen.add(t.name);
@@ -271,30 +258,21 @@ export async function executeLocalTool(name, args = {}, opts = {}) {
 
   if (name === "file_move" || name === "file_copy") {
     if (!args.from || !args.dest) throw new Error("缺少必填参数 from 和 dest");
-    const normFrom = normalizeRemotePath(args.from);
-    const normDest = normalizeRemotePath(args.dest);
-    const newname = args.newname || path.posix.basename(normFrom);
-    await mkdirp(tok, normDest);
     const opera = name === "file_move" ? "move" : "copy";
-    await fileManager(tok, opera, [{ path: normFrom, dest: normDest, newname }], {
-      sync: true,
+    return await moveOrCopyPath(tok, opera, {
+      from: args.from,
+      dest: args.dest,
+      newname: args.newname || null,
       ondup: args.ondup || "fail",
     });
-    const to = joinRemotePath(normDest, newname);
-    return { ok: true, opera, from: normFrom, to, ...makeReturnLinks(to, { isdir: false }) };
   }
 
   if (name === "file_rename") {
-    if (!args.path || !args.newname) throw new Error("缺少必填参数 path 和 newname");
-    if (String(args.newname).includes("/")) throw new Error("newname 不能包含斜杠 /（移动请用 file_move）");
-    const norm = normalizeRemotePath(args.path);
-    await fileManager(tok, "rename", [{ path: norm, newname: String(args.newname) }], {
-      sync: true,
+    return await renamePath(tok, {
+      path: args.path,
+      newname: args.newname,
       ondup: args.ondup || "fail",
     });
-    const parent = norm.replace(/\/[^/]+$/, "") || "/";
-    const to = joinRemotePath(parent, String(args.newname));
-    return { ok: true, opera: "rename", from: norm, to, ...makeReturnLinks(to, { isdir: false }) };
   }
 
   if (name === "file_read_text") {
@@ -321,7 +299,6 @@ class BaiduSseSession {
     this.endpoint = null;
     this.pendingUntilEndpoint = [];
     this.stopped = false;
-    this.connectedOnce = false;
     this.abort = new AbortController();
   }
 
@@ -372,9 +349,8 @@ class BaiduSseSession {
     }
     if (!res.body) throw new Error("响应没有可读流");
 
-    this.connectedOnce = true;
     log("已连接百度网盘官方 MCP（SSE）");
-    const feed = makeSseParser((event, data) => this.handleEvent(event, data));
+    const feed = createSseParser((event, data) => this.handleEvent(event, data));
     const decoder = new TextDecoder();
     for await (const chunk of res.body) {
       feed(decoder.decode(chunk, { stream: true }));
@@ -389,7 +365,9 @@ class BaiduSseSession {
       this.endpoint = abs;
       log("已拿到会话端点");
       const queue = this.pendingUntilEndpoint.splice(0);
-      for (const body of queue) this.post(body).catch((e) => log("排队请求发送失败：", e.message));
+      for (const item of queue) {
+        this.post(item.body, item.id).catch((e) => log("排队请求发送失败：", e.message));
+      }
       return;
     }
     if (event === "ping" || !data) return;
@@ -404,9 +382,14 @@ class BaiduSseSession {
     else if (msg && msg.method) this.onNotification(msg);
   }
 
-  async post(body) {
+  cancelPending(reqId) {
+    if (reqId === undefined || reqId === null) return;
+    this.pendingUntilEndpoint = this.pendingUntilEndpoint.filter((item) => item.id !== reqId);
+  }
+
+  async post(body, reqId = null) {
     if (!this.endpoint) {
-      this.pendingUntilEndpoint.push(body);
+      this.pendingUntilEndpoint.push({ id: reqId, body });
       return;
     }
     const res = await fetch(this.endpoint, {
@@ -464,6 +447,7 @@ async function main() {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
+        session?.cancelPending(id);
         reject(new Error(`请求超时：${method}`));
       }, 60_000);
       pending.set(id, { resolve, reject, timer, method });
@@ -473,9 +457,10 @@ async function main() {
         reject(new Error("尚未连接到百度网盘 MCP"));
         return;
       }
-      session.post(body).catch((err) => {
+      session.post(body, id).catch((err) => {
         clearTimeout(timer);
         pending.delete(id);
+        session?.cancelPending(id);
         reject(err);
       });
     });
@@ -498,7 +483,28 @@ async function main() {
     }
 
     try {
-      // 增强模式：本地接管/注入 7 个原生全盘工具（同时保留 make_dir 描述修正）
+      if (req.method === "tools/call" && isBlockedDeleteTool(req.params?.name)) {
+        write({
+          jsonrpc: "2.0",
+          id: req.id,
+          result: {
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  { error: `安全红线已拦截删除类工具调用（${req.params.name}）；如需移入可恢复回收站请人工执行独立脚本 src/trash.mjs` },
+                  null,
+                  2
+                ),
+              },
+            ],
+          },
+        });
+        return;
+      }
+
+      // 增强模式：本地接管/注入 7 个原生全盘工具（同时保留 make_dir 描述修正与删除工具过滤）
       if (!opts.passthrough && req.method === "tools/list") {
         const remoteRes = patchToolsListResult(await callRemote("tools/list", req.params || {}));
         const merged = mergeEnhancedTools(remoteRes?.tools || []);
@@ -590,11 +596,11 @@ async function main() {
       const init = await callRemote("initialize", {
         protocolVersion: PROTOCOL_VERSION,
         capabilities: {},
-        clientInfo: { name: "baidu-pan-toolkit-bridge-selftest", version: "3.0.0" },
+        clientInfo: { name: "baidu-pan-toolkit-bridge-selftest", version: VERSION },
       });
       log("握手成功：", JSON.stringify(init.serverInfo ?? {}), "protocolVersion=", init.protocolVersion);
       await s.post(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));
-      const tools = await callRemote("tools/list", {});
+      const tools = patchToolsListResult(await callRemote("tools/list", {}));
       const remoteList = tools.tools || [];
       const finalList = opts.passthrough ? remoteList : mergeEnhancedTools(remoteList);
       const names = finalList.map((t) => (LOCAL_TOOL_MAP.has(t.name) && !opts.passthrough ? `${t.name} [local-native]` : t.name));

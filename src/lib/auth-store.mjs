@@ -19,11 +19,6 @@ const REPO_ROOT = path.resolve(HERE, "..", "..");
 
 export const DEFAULT_TRIAL_CLIENT_ID = "QHOuRXiepJBMjtk0esLhrPoNlQyYd0mF";
 export const AUTH_ERRNOS = new Set([-6, 110, 111, 2003]);
-export const SENSITIVE_ENV_KEYS = new Set([
-  "BAIDU_PAN_TOKEN",
-  "BAIDU_PAN_REFRESH_TOKEN",
-  "BAIDU_PAN_CLIENT_SECRET",
-]);
 
 /** 找 token 文件：显式参数 → 环境变量 → 当前目录 → 仓库根目录 → src 目录 */
 export function findEnvFile(explicit) {
@@ -311,11 +306,6 @@ export async function ensureValidToken(opts = {}) {
     }
   }
   return auth.token;
-}
-
-/** 同步读取 token（供不方便 async 的调用点使用） */
-export function resolveTokenSync(opts = {}) {
-  return resolveAuth(opts).token;
 }
 
 /** 构造官方网页端直达链接（return_url / return_markdown） */

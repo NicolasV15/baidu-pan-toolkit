@@ -12,12 +12,13 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
+import { humanBytes as human } from "./lib/format.mjs";
 
 function parseArgs(argv) {
-  const o = { inFile: path.join(process.cwd(), "scan-out", "文件清单.jsonl"), outDir: path.join(process.cwd(), "scan-out") };
+  const dedupDefault = path.join(process.cwd(), "scan-out", "文件清单.去重.jsonl");
+  const rawDefault = path.join(process.cwd(), "scan-out", "文件清单.jsonl");
+  const o = { inFile: fs.existsSync(dedupDefault) ? dedupDefault : rawDefault, outDir: path.join(process.cwd(), "scan-out") };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--in") o.inFile = argv[++i];
     else if (argv[i] === "--out") o.outDir = argv[++i];
@@ -26,14 +27,6 @@ function parseArgs(argv) {
 }
 
 const CATEGORY = { 1: "视频", 2: "音频", 3: "图片", 4: "文档", 5: "应用", 6: "其他/目录", 7: "种子" };
-
-const human = (n) => {
-  if (n >= 1024 ** 4) return (n / 1024 ** 4).toFixed(2) + " TB";
-  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(2) + " GB";
-  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(1) + " MB";
-  if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
-  return n + " B";
-};
 const ext = (name) => {
   const i = name.lastIndexOf(".");
   return i > 0 ? name.slice(i + 1).toLowerCase() : "(无扩展名)";
@@ -119,8 +112,18 @@ async function main() {
   const bigByExt = [...extAgg.entries()].sort((a, b) => b[1].bytes - a[1].bytes);
 
   const dupGroups = [];
-  for (const [k, arr] of dupMd5) if (arr.length > 1) dupGroups.push({ key: k, why: "md5", files: arr });
-  for (const [k, arr] of dupSizeName) if (arr.length > 1) dupGroups.push({ key: k, why: "size+name", files: arr });
+  const md5ConfirmedPaths = new Set();
+  for (const [k, arr] of dupMd5) {
+    if (arr.length > 1) {
+      dupGroups.push({ key: k, why: "md5", files: arr });
+      for (const f of arr) md5ConfirmedPaths.add(f.path);
+    }
+  }
+  // 疑似（同大小+同名）桶排除已被 md5 确证的条目，避免两组重叠重复计入可省空间
+  for (const [k, arr] of dupSizeName) {
+    const rest = arr.filter((f) => !md5ConfirmedPaths.has(f.path));
+    if (rest.length > 1) dupGroups.push({ key: k, why: "size+name", files: rest });
+  }
   dupGroups.sort((a, b) => b.files.reduce((s, f) => s + f.size, 0) - a.files.reduce((s, f) => s + f.size, 0));
   let dupWasteMd5 = 0;
   let dupWasteSizeName = 0;
@@ -142,7 +145,7 @@ async function main() {
   md.push(`# 百度网盘地图（自动生成）`, "");
   md.push(`- 生成时间：${new Date().toLocaleString("zh-CN")}`);
   md.push(`- 条目总数：**${total.toLocaleString()}**（目录 ${dirCount.toLocaleString()} / 文件 ${fileCount.toLocaleString()}）`);
-  md.push(`- 文件合计：**${human(bytes)}**（接口口径；网盘容量按已用 15.37 TB 计）`);
+  md.push(`- 文件合计：**${human(bytes)}**（扫描清单统计口径）`);
   md.push(`- 最大路径层级：${maxDepth} 层`);
   md.push(`- md5 可用性：标准 32 位 md5 ${md5Valid.toLocaleString()} 条，疑似百度脱敏/非标准 ${md5Invalid.toLocaleString()} 条`);
   md.push("");
