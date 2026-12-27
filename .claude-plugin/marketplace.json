@@ -1,0 +1,15 @@
+{
+  "name": "baidu-pan-toolkit",
+  "owner": {
+    "name": "NicolasV15",
+    "url": "https://github.com/NicolasV15"
+  },
+  "plugins": [
+    {
+      "name": "baidu-pan",
+      "source": "./",
+      "version": "3.0.1",
+      "description": "All-in-one full-disk Baidu Netdisk MCP gateway (28 tools with zero-config OAuth hot-reload), unified CLI, and controllable 5-step organizing pipeline."
+    }
+  ]
+}

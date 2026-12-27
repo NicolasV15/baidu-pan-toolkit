@@ -1,7 +1,7 @@
 {
   "name": "baidu-pan",
   "displayName": "Baidu Pan Toolkit",
-  "description": "All-in-one full-disk Baidu Netdisk toolkit (v3.0.1): enhanced MCP gateway (19 official cloud tools + 7 local native full-disk tools for upload/download/sharelink-download/move/copy/rename/read-text), unified CLI (src/pan.mjs) with 4-mode OAuth login & Agent memory backup, controllable 5-step organizing pipeline, and opt-in safe recycle-bin tool.",
+  "description": "All-in-one full-disk Baidu Netdisk toolkit (v3.0.1): zero-config enhanced MCP gateway (19 official cloud tools + 7 local native full-disk tools + 2 built-in OAuth tools with hot-reload), unified CLI (src/pan.mjs) with 4-mode OAuth login & Agent memory backup, controllable 5-step organizing pipeline, and opt-in safe recycle-bin tool.",
   "version": "3.0.1",
   "author": {
     "name": "NicolasV15",
@@ -10,9 +10,8 @@
   "homepage": "https://github.com/NicolasV15/baidu-pan-toolkit",
   "repository": "https://github.com/NicolasV15/baidu-pan-toolkit",
   "suggestedPrompts": [
-    "检查我的百度网盘登录状态、空间容量，并看看根目录有哪些文件和文件夹",
-    "帮我一键登录授权百度网盘（或自检增强型 MCP 网关的所有工具）",
-    "把本地文件上传到百度网盘指定目录，或从网盘下载文件并读取其中的 PDF/MD 正文",
+    "检查我的百度网盘登录状态（未登录则发起 OAuth 授权），并查看空间容量与根目录文件",
+    "把本地文件上传到百度网盘，或搜索网盘文件并读取其中的 PDF / Word / MD 正文",
     "扫描我的百度网盘全盘，生成网盘地图（类型分布、大文件、重复文件）并制定归类整理方案"
   ]
 }

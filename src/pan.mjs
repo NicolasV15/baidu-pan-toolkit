@@ -139,6 +139,11 @@ function printHelp() {
       "  memory list   [--dir <目录>] [--agent <名>] [--remote /AI-Agent-Memory]",
       "  memory restore <日期或ID> [--dir <目录>] [--go]",
       "",
+      "大盘治理流水线 & 多客户端装配（任意目录均可执行）：",
+      "  setup [--go] [--target codex,claude-code,cursor,gemini-cli,skills,bin]  跨客户端一键装配",
+      "  scan | dedup | check-fsid | structure | analyze | plan | apply | verify  五步大盘整理流水线",
+      "  bridge [--selftest] [--passthrough]                                     启动/自检 MCP 网关",
+      "",
       "全局选项：--json（机器可读输出）  --token-file <路径>  --show-fsid（表格显示 fs_id）",
     ].join("\n")
   );
@@ -180,9 +185,22 @@ async function main() {
     return;
   }
 
-  // trash 子命令直通安全回收站脚本（保持独立隔离与默认干跑）
-  if (cmd === "trash") {
-    const r = spawnSync(process.execPath, [path.join(HERE, "trash.mjs"), ...rest], { stdio: "inherit" });
+  // 独立脚本直通转发（保持独立隔离、默认干跑，同时支持任意工作目录下通过全局 baidu-pan 调用）
+  const PASSTHROUGH_SCRIPTS = {
+    setup: "setup.mjs",
+    bridge: "bridge.mjs",
+    trash: "trash.mjs",
+    scan: "scan.mjs",
+    dedup: "dedup.mjs",
+    "check-fsid": "check-fsid.mjs",
+    structure: "structure.mjs",
+    analyze: "analyze.mjs",
+    plan: "plan.mjs",
+    apply: "apply.mjs",
+    verify: "verify.mjs",
+  };
+  if (Object.hasOwn(PASSTHROUGH_SCRIPTS, cmd)) {
+    const r = spawnSync(process.execPath, [path.join(HERE, PASSTHROUGH_SCRIPTS[cmd]), ...rest], { stdio: "inherit" });
     process.exit(r.status ?? 1);
   }
 

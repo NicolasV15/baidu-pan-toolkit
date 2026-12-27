@@ -10,6 +10,7 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -20,19 +21,34 @@ const REPO_ROOT = path.resolve(HERE, "..", "..");
 export const DEFAULT_TRIAL_CLIENT_ID = "QHOuRXiepJBMjtk0esLhrPoNlQyYd0mF";
 export const AUTH_ERRNOS = new Set([-6, 110, 111, 2003]);
 
-/** 找 token 文件：显式参数 → 环境变量 → 当前目录 → 仓库根目录 → src 目录 */
+/** 返回跨客户端共享的用户级凭据路径（0600 权限，支持 XDG / Windows APPDATA） */
+export function getGlobalEnvFile() {
+  if (process.platform === "win32") {
+    const base = process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
+    return path.join(base, "baidu-pan-toolkit", "baidu-pan-mcp.env");
+  }
+  const xdg = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
+  return path.join(xdg, "baidu-pan-toolkit", "baidu-pan-mcp.env");
+}
+
+/**
+ * 找 token 文件：显式参数 → 环境变量 → 已存在的当前目录 → 已存在的仓库/插件根目录 → src 目录 → 用户级共享路径
+ * 若尚无任何已存在文件，默认落盘到用户级共享路径（一次登录，Antigravity / Codex / Claude Code / Gemini CLI / Cursor 全端通用）
+ */
 export function findEnvFile(explicit) {
   if (explicit) return path.resolve(explicit);
   if (process.env.BAIDU_PAN_ENV_FILE) return path.resolve(process.env.BAIDU_PAN_ENV_FILE);
+  const globalFile = getGlobalEnvFile();
   const candidates = [
     path.join(process.cwd(), "baidu-pan-mcp.env"),
     path.join(REPO_ROOT, "baidu-pan-mcp.env"),
     path.join(REPO_ROOT, "src", "baidu-pan-mcp.env"),
+    globalFile,
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
   }
-  return candidates[0];
+  return globalFile;
 }
 
 export function readEnvFile(filePath) {
@@ -207,6 +223,9 @@ export function resolveAuth(opts = {}) {
   if (opts.token && String(opts.token).trim()) {
     token = String(opts.token).trim();
     source = "arg";
+  } else if (opts.tokenFile && envData.BAIDU_PAN_TOKEN && envData.BAIDU_PAN_TOKEN.trim()) {
+    token = envData.BAIDU_PAN_TOKEN.trim();
+    source = "file";
   } else if (process.env.BAIDU_PAN_TOKEN && process.env.BAIDU_PAN_TOKEN.trim()) {
     token = process.env.BAIDU_PAN_TOKEN.trim();
     source = "env";

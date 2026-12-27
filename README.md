@@ -104,19 +104,31 @@ node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <
 > [!TIP]
 > 若你在 macOS 上开启了 Surge / Charles 等 HTTPS MITM 代理导致 Node 报 `SELF_SIGNED_CERT_IN_CHAIN`，可在命令前加 `NODE_OPTIONS=--use-system-ca`（Node 22+），或将 `*.baidu.com` 排除 MITM。
 
-### 2. AI 客户端接入
+### 2. AI 客户端接入（一库通吃，支持一键装配）
 
 <a id="ai-客户端接入"></a>
 
+**方式一：跨客户端一键自动装配（推荐，默认干跑预览）**
+
+```bash
+node src/setup.mjs                                    # 检测本机已安装的 AI 工具并预览装配计划
+node src/setup.mjs --go                               # 一键装配（含全局命令 baidu-pan + 跨端 Skill + MCP）
+node src/setup.mjs --target codex,skills,bin --go     # 或仅装配指定工具（支持 --uninstall 卸载）
+```
+
+**方式二：按客户端原生接入**
+
 | 客户端 | 接入方式 |
 |---|---|
-| **Antigravity（推荐）** | 仓库根目录执行 `agy plugin install .`（一体化安装 26 工具 MCP 网关 + 大一统 Skill），或合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `~/.gemini/config/mcp_config.json`（替换绝对路径） |
-| **Cursor / Cline** | 合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `mcp.json`（替换绝对路径），并将 [`SKILL.md`](SKILL.md) 放入技能目录 |
-| **Claude Desktop** | 合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `claude_desktop_config.json`（替换绝对路径） |
+| **Antigravity** | 仓库根目录执行 `agy plugin install .`（**零配置安装即启用，无需在插件页手填 Token**；启用后直接在对话里让 AI 调 `auth_login` 或终端执行 `baidu-pan auth login` 即热生效） |
+| **OpenAI Codex CLI** | `codex mcp add baidu-pan -- node /ABS/PATH/src/bridge.mjs`（或参考 [`configs/codex.config.toml`](configs/codex.config.toml)），并将 Skill 软链至 `~/.agents/skills/baidu-pan-organizer` |
+| **Claude Code** | 原生插件市场：`/plugin marketplace add https://github.com/NicolasV15/baidu-pan-toolkit` → `claude plugin install baidu-pan@baidu-pan-toolkit`；或 `claude mcp add -s user baidu-pan -- node /ABS/PATH/src/bridge.mjs` |
+| **Gemini CLI** | 原生扩展一键装完 MCP + Skill：`gemini extensions install https://github.com/NicolasV15/baidu-pan-toolkit` |
+| **Cursor / Claude Desktop** | 合并 [`configs/mcp.example.json`](configs/mcp.example.json) 至 `~/.cursor/mcp.json` / `claude_desktop_config.json`，并将 Skill 放入 `~/.agents/skills/` |
 | **其他（DSH 等）** | 展开下方折叠区查看配置路径 |
 
 > [!NOTE]
-> **凭据模式区别**：Antigravity 插件内置 [`mcp_config.json`](mcp_config.json) 通过环境变量注入 `BAIDU_PAN_TOKEN`，且环境变量优先级高于 `--token-file`（会跳过文件模式下的 `refresh_token` 自动续期）。若需启用 Device Code 自动续期，请先撤掉环境变量 `BAIDU_PAN_TOKEN` 注入，再参考 [`configs/mcp.example.json`](configs/mcp.example.json) 通过 `--token-file .../baidu-pan-mcp.env` 加载凭据文件。
+> **零配置 + 全客户端共享凭据**：[`mcp_config.json`](mcp_config.json)、[`.mcp.json`](.mcp.json)、[`gemini-extension.json`](gemini-extension.json) 与 Codex 模板均无需手动配置 Token 环境变量。凭据默认落盘于 `~/.config/baidu-pan-toolkit/baidu-pan-mcp.env`（`0600` 权限，同时向后兼容本地 `baidu-pan-mcp.env`）——**任意客户端登录一次，全部 AI 工具与终端 `baidu-pan` 自动共享并热生效**，完整支持企业应用 `refresh_token` 自动续期。
 
 <details>
 <summary><strong>DSH / DeepSeek Harness 接入配置</strong></summary>
@@ -128,7 +140,7 @@ node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <
 ### 3. 自检增强型 MCP 网关
 
 ```bash
-node src/bridge.mjs --selftest                # 增强全盘模式：19 官方云端 + 7 本地原生 = 26 工具
+node src/bridge.mjs --selftest                # 增强全盘模式：19 官方云端 + 7 本地文件 + 2 授权工具 = 28 工具
 node src/bridge.mjs --selftest --passthrough  # 透传官方原始 22 工具（仍保留 make_dir 路径编码防错修正）
 ```
 
@@ -204,10 +216,11 @@ node src/pan.mjs memory restore 2026-12-26 --dir ~/.openclaw/workspace --go
 > **安全铁律**：MCP 网关绝不暴露任何删除接口；回收站清理仅能通过物理隔离的独立脚本 `src/trash.mjs` 执行（默认干跑、人工确认 `--go`、硬拦截 `/` 与 `/apps`）。
 
 <details>
-<summary><strong>展开 26 个增强型 MCP 工具完整清单</strong></summary>
+<summary><strong>展开 28 个增强型 MCP 工具完整清单（含 2 个常驻授权工具）</strong></summary>
 
 | 分类 | 工具名 | 路由通道 |
 |---|---|---|
+| **零配置授权（2）** | **`auth_status`**、**`auth_login`**（支持未登录待命、对话内点链验真落盘并热连接） | **本地常驻原生** |
 | **目录与检索（7）** | `file_list`、`file_doc_list`、`file_image_list`、`file_video_list`、`file_meta`、`file_keyword_search`、`file_semantics_search`（含正文/OCR/卡证/音视频向量） | 官方远端 SSE 透传 |
 | **文档正文读写（3）** | `file_content_create`、`file_content_get`（PDF/Office 异步解析）+ **`file_read_text`**（TXT/MD/代码同步直读） | 远端透传 + **本地原生补齐** |
 | **全盘传输（5）** | **`file_upload`**、**`file_download`**、**`file_sharelink_download`**（先经远端 SSE 转存至云端留副本，再本地直下）+ `file_upload_by_content`、`file_upload_by_url` | **本地原生接管（分享直下为 SSE+本地双通道）** + 远端透传 |

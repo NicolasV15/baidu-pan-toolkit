@@ -1,0 +1,31 @@
+{
+  "name": "baidu-pan-toolkit",
+  "version": "3.0.1",
+  "description": "All-in-one full-disk Baidu Netdisk CLI, enhanced 28-tool MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline (zero npm dependencies).",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "baidu-pan": "src/pan.mjs",
+    "baidu-pan-mcp": "src/bridge.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NicolasV15/baidu-pan-toolkit.git"
+  },
+  "homepage": "https://github.com/NicolasV15/baidu-pan-toolkit",
+  "keywords": [
+    "baidu-pan",
+    "baidu-netdisk",
+    "mcp",
+    "codex",
+    "claude-code",
+    "gemini-cli",
+    "antigravity",
+    "agent-skills",
+    "cli"
+  ]
+}

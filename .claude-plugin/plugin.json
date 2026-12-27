@@ -1,0 +1,12 @@
+{
+  "name": "baidu-pan",
+  "version": "3.0.1",
+  "description": "All-in-one full-disk Baidu Netdisk toolkit: zero-config 28-tool enhanced MCP gateway (with built-in OAuth hot-reload), unified CLI, and controllable 5-step organizing pipeline.",
+  "author": {
+    "name": "NicolasV15",
+    "url": "https://github.com/NicolasV15"
+  },
+  "homepage": "https://github.com/NicolasV15/baidu-pan-toolkit",
+  "repository": "https://github.com/NicolasV15/baidu-pan-toolkit",
+  "license": "MIT"
+}

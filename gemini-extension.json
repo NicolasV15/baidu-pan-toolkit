@@ -1,0 +1,16 @@
+{
+  "name": "baidu-pan-toolkit",
+  "version": "3.0.1",
+  "description": "All-in-one full-disk Baidu Netdisk toolkit: zero-config 28-tool enhanced MCP gateway, unified CLI, and controllable 5-step organizing pipeline.",
+  "skills": [
+    "skills/baidu-pan-organizer"
+  ],
+  "mcpServers": {
+    "baidu-pan": {
+      "command": "node",
+      "args": [
+        "${extensionPath}${/}src${/}bridge.mjs"
+      ]
+    }
+  }
+}

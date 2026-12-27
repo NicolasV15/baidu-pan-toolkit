@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
- * 百度网盘增强型 MCP 网关（stdio <-> 官方远程 SSE + 本地原生全盘工具增强）
+ * 百度网盘增强型 MCP 网关（stdio <-> 官方远程 SSE + 本地原生全盘工具增强 + 零配置待授权热加载）
  *
- * v3.0.0 升级亮点：
- *   - 透明保留官方远程 SSE 19 个真实可用的云端工具（列目录、分类列表、关键词/语义/正文/OCR搜索、
- *     PDF/Office 正文解析、分享与浏览转存、URL/文本上传、建目录、配额与用户信息）
- *   - 本地原生接管官方 3 个「仅返回提示词要求装 bdpan」的壳子工具：
- *     file_upload / file_download / file_sharelink_download → 突破 /apps/bdpan/ 沙箱，支持全盘 /
- *   - 本地原生补齐官方下线的 4 个高频工具：
- *     file_move / file_copy / file_rename / file_read_text（同步 async=0、ondup=fail、硬保护 / 与 /apps）
+ * 零配置升级亮点：
+ *   - 零配置启动：未登录或 Token 失效时不崩溃退出，自动进入「待授权模式」；
+ *     用户安装 Antigravity 插件即启用，无需在插件设置页手填 BAIDU_PAN_TOKEN
+ *   - 内置 auth_status / auth_login 两个常驻 MCP 授权工具：
+ *     直接在 AI 对话里获取最新官方 OAuth 链接并完成授权写入 .env（0600），
+ *     授权成功后自动热连接远程 SSE 并发出 tools/list_changed，全程免重启
+ *   - 透明保留官方远程 SSE 19 个真实可用的云端工具
+ *   - 本地原生接管 3 个壳子工具（file_upload / file_download / file_sharelink_download）
+ *     并补齐 4 个高频工具（file_move / file_copy / file_rename / file_read_text）
  *   - 严守安全红线：MCP 层绝不暴露任何删除工具（回收站仅走独立 src/trash.mjs 干跑 + 人工 --go）
  *   - 加 --passthrough 可随时切回纯净透传模式
  *
@@ -21,10 +23,19 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { ensureValidToken, isAuthError, maskToken, resolveAuth } from "./lib/auth-store.mjs";
-import { VERSION } from "./lib/format.mjs";
+import { fetchLatestTrialClientId } from "./auth.mjs";
+import {
+  ensureValidToken,
+  findEnvFile,
+  isAuthError,
+  maskToken,
+  parseTokenFromInput,
+  resolveAuth,
+  writeEnvFile,
+} from "./lib/auth-store.mjs";
+import { VERSION, formatVipLabel, humanBytes } from "./lib/format.mjs";
 import { DEFAULT_MCP_SSE_URL, createSseParser } from "./lib/mcp-client.mjs";
-import { moveOrCopyPath, renamePath } from "./lib/openapi.mjs";
+import { getQuota, getUserInfo, moveOrCopyPath, renamePath } from "./lib/openapi.mjs";
 import { downloadPath, readTextFile, sharelinkDownload, uploadPath } from "./lib/transfer.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
@@ -52,7 +63,41 @@ function parseArgs(argv) {
 }
 
 /**
- * 本地原生增强工具定义（零 bdpan 依赖，支持全盘 /，绝不包含删除工具）
+ * 常驻本地授权工具（无论是否已登录均可用，支持零配置安装 + 对话内一键完成授权并热生效）
+ */
+export const LOCAL_AUTH_TOOLS = [
+  {
+    name: "auth_status",
+    description:
+      "检查百度网盘当前登录状态、账号信息、空间容量、Token 剩余有效期与自动续期状态。若未登录或已过期，同时返回最新的 OAuth 授权链接指引。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        offline: { type: "boolean", description: "未登录时是否跳过联网拉取最新体验 client_id，默认 false" },
+      },
+    },
+  },
+  {
+    name: "auth_login",
+    description:
+      "完成百度网盘 OAuth 授权（无需手动配置插件变量或重启客户端）：不传 token_or_url 时自动拉取官方最新体验 client_id 并返回可点击的 OAuth 授权链接；传入用户授权后复制的完整回调 URL 或 access_token 后，自动验真、以 0600 权限写入本地 .env 并立即热连接全部网盘工具。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        token_or_url: {
+          type: "string",
+          description: "可选。用户授权后复制的完整回调 URL（含 #access_token=...）或纯 access_token；留空则仅生成最新授权链接",
+        },
+        client_id: { type: "string", description: "可选。自定义百度开放平台应用 AppKey" },
+        client_secret: { type: "string", description: "可选。自定义应用 SecretKey（保存后可配合 CLI 启用自动续期）" },
+        offline: { type: "boolean", description: "是否跳过联网拉取官方最新体验 client_id，默认 false" },
+      },
+    },
+  },
+];
+
+/**
+ * 本地原生增强文件工具定义（零 bdpan 依赖，支持全盘 /，绝不包含删除工具）
  */
 export const LOCAL_ENHANCED_TOOLS = [
   {
@@ -156,7 +201,9 @@ export const LOCAL_ENHANCED_TOOLS = [
   },
 ];
 
-export const LOCAL_TOOL_MAP = new Map(LOCAL_ENHANCED_TOOLS.map((t) => [t.name, t]));
+export const ALL_LOCAL_TOOLS = [...LOCAL_AUTH_TOOLS, ...LOCAL_ENHANCED_TOOLS];
+export const LOCAL_AUTH_TOOL_MAP = new Map(LOCAL_AUTH_TOOLS.map((t) => [t.name, t]));
+export const LOCAL_TOOL_MAP = new Map(ALL_LOCAL_TOOLS.map((t) => [t.name, t]));
 
 /**
  * 百度官方 MCP 的 make_dir schema 误写着「需要urlencode」，但服务端不会解码，
@@ -206,7 +253,7 @@ export function patchToolsListResult(result) {
   return { ...result, tools: filtered };
 }
 
-/** 合并官方远端工具清单与本地原生增强工具（替换壳子 + 补齐缺失 + 过滤删除工具） */
+/** 合并官方远端工具清单与本地原生增强工具（替换壳子 + 补齐缺失 + 注入常驻授权工具 + 过滤删除工具） */
 export function mergeEnhancedTools(remoteTools) {
   const out = [];
   const seen = new Set();
@@ -220,14 +267,152 @@ export function mergeEnhancedTools(remoteTools) {
       seen.add(t.name);
     }
   }
-  for (const lt of LOCAL_ENHANCED_TOOLS) {
+  for (const lt of ALL_LOCAL_TOOLS) {
     if (!seen.has(lt.name)) out.push(lt);
   }
   return out;
 }
 
-/** 执行本地增强工具调用 */
+async function buildTrialAuthPayload({ clientId = null, offline = false } = {}) {
+  const resolved = clientId ? { clientId, source: "arg" } : await fetchLatestTrialClientId({ offline });
+  const authUrl = new URL("https://openapi.baidu.com/oauth/2.0/authorize");
+  authUrl.searchParams.set("response_type", "token");
+  authUrl.searchParams.set("client_id", resolved.clientId);
+  authUrl.searchParams.set("redirect_uri", "oob");
+  authUrl.searchParams.set("scope", "basic,netdisk");
+  authUrl.searchParams.set("display", "popup");
+  const urlStr = authUrl.toString();
+  return {
+    client_id_source: resolved.source,
+    auth_url: urlStr,
+    auth_markdown: `[点击此处完成百度网盘授权](${urlStr})`,
+  };
+}
+
+/** 执行本地授权工具（auth_status / auth_login），无需预先登录 */
+export async function executeAuthTool(name, args = {}, opts = {}) {
+  if (name === "auth_status") {
+    const auth = resolveAuth({ token: opts.token, tokenFile: opts.tokenFile });
+    const daysRemaining =
+      auth.expiresAt && Number.isFinite(Date.parse(auth.expiresAt))
+        ? Number(((Date.parse(auth.expiresAt) - Date.now()) / 86400_000).toFixed(1))
+        : null;
+
+    if (auth.token) {
+      try {
+        const [uinfo, quota] = await Promise.all([getUserInfo(auth.token), getQuota(auth.token)]);
+        if (opts.onAuthenticated) await opts.onAuthenticated(auth.token);
+        return {
+          authenticated: true,
+          user: {
+            name: uinfo.baidu_name || uinfo.netdisk_name || "(已登录)",
+            vip_type: uinfo.vip_type ?? 0,
+            vip_label: formatVipLabel(uinfo.vip_type ?? 0),
+          },
+          quota: {
+            total_display: humanBytes(quota.total),
+            used_display: humanBytes(quota.used),
+            remaining_display: humanBytes(quota.remaining),
+            usage_percent: quota.usage_percent,
+            expire_soon: quota.expire,
+          },
+          token_masked: maskToken(auth.token),
+          token_source: auth.source,
+          env_file: auth.envFile,
+          expires_at: auth.expiresAt,
+          days_remaining: daysRemaining,
+          auto_refresh: auth.canAutoRefresh,
+        };
+      } catch (err) {
+        const authLink = await buildTrialAuthPayload({ offline: Boolean(args.offline) });
+        return {
+          authenticated: false,
+          reason: err.message,
+          env_file: auth.envFile,
+          ...authLink,
+          next_steps: [
+            "1. 打开上方授权链接并点击「授权」；",
+            "2. 复制跳转后的完整地址栏（含 #access_token=...），粘贴回对话即可自动完成授权并热生效；",
+            "3. 或在本机终端运行：node src/pan.mjs auth login（支持剪贴板自动捕获与企业应用扫码续期）。",
+          ],
+        };
+      }
+    }
+
+    const authLink = await buildTrialAuthPayload({ offline: Boolean(args.offline) });
+    return {
+      authenticated: false,
+      reason: "尚未登录百度网盘（未找到 BAIDU_PAN_TOKEN）",
+      env_file: auth.envFile,
+      ...authLink,
+      next_steps: [
+        "1. 点击上方授权链接完成百度账号授权；",
+        "2. 复制跳转后的完整地址栏（或已有 access_token），发回对话由 auth_login 自动验真并热生效；",
+        "3. 或在本机终端运行：node src/pan.mjs auth login（支持剪贴板自动捕获、本地回调与扫码自动续期）。",
+      ],
+    };
+  }
+
+  if (name === "auth_login") {
+    const raw = args.token_or_url ? String(args.token_or_url).trim() : "";
+    if (!raw) {
+      const authLink = await buildTrialAuthPayload({
+        clientId: args.client_id || null,
+        offline: Boolean(args.offline),
+      });
+      return {
+        status: "authorization_required",
+        ...authLink,
+        instructions:
+          "请打开上方链接登录百度账号并点击「授权」。页面跳转后，复制浏览器完整地址栏（含 #access_token=...）发给我，我会调用 auth_login 自动验真、写入本地 0600 凭据并立即热激活全部 28 个网盘工具（也可在终端运行 node src/pan.mjs auth login 体验剪贴板自动捕获或企业应用扫码自动续期）。",
+      };
+    }
+
+    const parsed = parseTokenFromInput(raw);
+    if (!parsed) {
+      throw new Error("无法从 token_or_url 中识别出有效的百度网盘 access_token，请粘贴完整跳转回调 URL 或纯 access_token");
+    }
+
+    const uinfo = await getUserInfo(parsed.accessToken);
+    const expiresAt = parsed.expiresIn
+      ? new Date(Date.now() + Number(parsed.expiresIn) * 1000).toISOString()
+      : null;
+    const envFile = findEnvFile(opts.tokenFile);
+    const patch = { BAIDU_PAN_TOKEN: parsed.accessToken };
+    if (expiresAt) patch.BAIDU_PAN_TOKEN_EXPIRES_AT = expiresAt;
+    if (args.client_id) patch.BAIDU_PAN_CLIENT_ID = String(args.client_id).trim();
+    if (args.client_secret) patch.BAIDU_PAN_CLIENT_SECRET = String(args.client_secret).trim();
+    writeEnvFile(envFile, patch);
+
+    let mcpHotConnected = false;
+    if (opts.onAuthenticated) {
+      mcpHotConnected = Boolean(await opts.onAuthenticated(parsed.accessToken));
+    }
+
+    return {
+      status: "authenticated",
+      baidu_name: uinfo.baidu_name || uinfo.netdisk_name || "(已登录)",
+      vip_type: uinfo.vip_type ?? 0,
+      vip_label: formatVipLabel(uinfo.vip_type ?? 0),
+      token_masked: maskToken(parsed.accessToken),
+      expires_at: expiresAt,
+      env_file: envFile,
+      mcp_hot_connected: mcpHotConnected,
+      message: mcpHotConnected
+        ? "授权成功！凭据已写入本地 .env（0600 权限），远程网盘网关已热连接生效，无需重启。"
+        : "授权成功！凭据已写入本地 .env（0600 权限），现在可以直接使用全部网盘能力。",
+    };
+  }
+
+  throw new Error(`未知本地授权工具：${name}`);
+}
+
+/** 执行本地增强文件工具调用 */
 export async function executeLocalTool(name, args = {}, opts = {}) {
+  if (LOCAL_AUTH_TOOL_MAP.has(name)) {
+    return await executeAuthTool(name, args, opts);
+  }
+
   const tok = await ensureValidToken({ token: opts.token, tokenFile: opts.tokenFile });
 
   if (name === "file_upload") {
@@ -290,11 +475,12 @@ export async function executeLocalTool(name, args = {}, opts = {}) {
  * 响应通过 SSE 的 message 事件回来。
  */
 class BaiduSseSession {
-  constructor({ sseUrl, token, onMessage, onNotification, retry = true }) {
+  constructor({ sseUrl, token, onMessage, onNotification, onAuthFailure = null, retry = true }) {
     this.sseUrl = sseUrl;
     this.token = token;
     this.onMessage = onMessage;
     this.onNotification = onNotification;
+    this.onAuthFailure = onAuthFailure;
     this.retry = retry;
     this.endpoint = null;
     this.pendingUntilEndpoint = [];
@@ -317,13 +503,16 @@ class BaiduSseSession {
       } catch (err) {
         if (this.stopped) return;
         if (isAuthError(err)) {
-          log("认证失败，已停止自动重试（需要重新授权）：", err.message);
-          log("→ 请运行一键登录：node src/pan.mjs auth login（更新后重启 AI 客户端里的百度网盘连接）。");
+          log("认证失败，已停止自动重试并切回待授权模式（无需重启，重新授权即热恢复）：", err.message);
           this.stopped = true;
           try {
             this.abort.abort();
           } catch {}
-          setTimeout(() => process.exit(5), 200);
+          if (this.onAuthFailure) {
+            this.onAuthFailure(err);
+            return;
+          }
+          if (!this.retry) throw err;
           return;
         }
         attempt++;
@@ -421,24 +610,29 @@ class BaiduSseSession {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const auth = resolveAuth({ token: opts.token, tokenFile: opts.tokenFile });
-  let token = auth.token;
-  if (token) {
+  let activeToken = auth.token;
+  if (activeToken) {
     try {
-      token = await ensureValidToken({ token: opts.token, tokenFile: opts.tokenFile });
+      activeToken = await ensureValidToken({ token: opts.token, tokenFile: opts.tokenFile });
     } catch {}
-  }
-
-  if (!token) {
-    log("没有找到 Access Token。请运行一键登录：node src/pan.mjs auth login（或通过 --token / BAIDU_PAN_TOKEN 传入）。进程退出。");
-    process.exit(2);
   }
 
   const pending = new Map();
   let nextId = 1;
   let session = null;
+  let remoteInitialized = false;
+  let clientInitParams = null;
 
   const write = (msg) => {
     process.stdout.write(JSON.stringify(msg) + "\n");
+  };
+
+  const rejectAllPending = (reason) => {
+    for (const [id, p] of pending.entries()) {
+      clearTimeout(p.timer);
+      pending.delete(id);
+      p.reject(new Error(reason));
+    }
   };
 
   const callRemote = (method, params) => {
@@ -451,10 +645,10 @@ async function main() {
         reject(new Error(`请求超时：${method}`));
       }, 60_000);
       pending.set(id, { resolve, reject, timer, method });
-      if (!session) {
+      if (!session || session.stopped) {
         clearTimeout(timer);
         pending.delete(id);
-        reject(new Error("尚未连接到百度网盘 MCP"));
+        reject(new Error("尚未登录百度网盘或连接已断开；请先调用 auth_login 完成授权（或运行 node src/pan.mjs auth login）"));
         return;
       }
       session.post(body, id).catch((err) => {
@@ -466,112 +660,96 @@ async function main() {
     });
   };
 
-  const handleLine = async (line) => {
-    const text = line.trim();
-    if (!text) return;
-    let req;
-    try {
-      req = JSON.parse(text);
-    } catch {
-      log("stdin 收到非 JSON 内容，已忽略");
-      return;
+  const startSseSession = (tok) => {
+    if (session) {
+      session.stop();
+      session = null;
     }
-
-    if (req.id === undefined || req.id === null) {
-      if (req.method && session) session.post(JSON.stringify(req)).catch((e) => log("转发通知失败：", e.message));
-      return;
-    }
-
-    try {
-      if (req.method === "tools/call" && isBlockedDeleteTool(req.params?.name)) {
-        write({
-          jsonrpc: "2.0",
-          id: req.id,
-          result: {
-            isError: true,
-            content: [
-              {
-                type: "text",
-                text: JSON.stringify(
-                  { error: `安全红线已拦截删除类工具调用（${req.params.name}）；如需移入可恢复回收站请人工执行独立脚本 src/trash.mjs` },
-                  null,
-                  2
-                ),
-              },
-            ],
-          },
-        });
-        return;
-      }
-
-      // 增强模式：本地接管/注入 7 个原生全盘工具（同时保留 make_dir 描述修正与删除工具过滤）
-      if (!opts.passthrough && req.method === "tools/list") {
-        const remoteRes = patchToolsListResult(await callRemote("tools/list", req.params || {}));
-        const merged = mergeEnhancedTools(remoteRes?.tools || []);
-        write({ jsonrpc: "2.0", id: req.id, result: { ...remoteRes, tools: merged } });
-        return;
-      }
-
-      if (!opts.passthrough && req.method === "tools/call" && LOCAL_TOOL_MAP.has(req.params?.name)) {
-        try {
-          const data = await executeLocalTool(req.params.name, req.params.arguments || {}, {
-            token: opts.token || token,
-            tokenFile: opts.tokenFile,
-            sseUrl: opts.sseUrl,
-          });
-          write({
-            jsonrpc: "2.0",
-            id: req.id,
-            result: {
-              content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
-            },
-          });
-        } catch (toolErr) {
-          write({
-            jsonrpc: "2.0",
-            id: req.id,
-            result: {
-              isError: true,
-              content: [{ type: "text", text: JSON.stringify({ error: toolErr.message, errno: toolErr.errno ?? null }, null, 2) }],
-            },
-          });
+    remoteInitialized = false;
+    activeToken = tok;
+    const s = new BaiduSseSession({
+      sseUrl: opts.sseUrl,
+      token: tok,
+      onMessage: (msg) => {
+        const p = pending.get(msg.id);
+        if (!p) {
+          write(msg);
+          return;
         }
-        return;
-      }
+        clearTimeout(p.timer);
+        pending.delete(msg.id);
+        if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+        else p.resolve(msg.result);
+      },
+      onNotification: (msg) => write(msg),
+      onAuthFailure: (err) => {
+        if (session === s) {
+          session = null;
+          remoteInitialized = false;
+          rejectAllPending(`百度网盘认证已失效（${err.message}），请调用 auth_login 重新授权`);
+          write({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+        }
+      },
+    });
+    session = s;
+    void s.run();
+    return s;
+  };
 
-      const forwardParams = req.method === "tools/call" ? normalizeMakeDirArgs(req.params) : req.params;
-      let result = await callRemote(req.method, forwardParams);
-      if (req.method === "tools/list") result = patchToolsListResult(result);
-      write({ jsonrpc: "2.0", id: req.id, result });
-    } catch (err) {
-      write({
-        jsonrpc: "2.0",
-        id: req.id,
-        error: { code: -32000, message: `百度网盘 MCP 转接失败：${err.message}` },
-      });
+  /** 等待 SSE 拿到端点并完成远端 initialize 握手（供热登录与按需热加载复用） */
+  const ensureRemoteReady = async (tok, { notifyListChanged = false } = {}) => {
+    if (!tok) return false;
+    if (!session || session.stopped || activeToken !== tok) {
+      startSseSession(tok);
+    }
+    const deadline = Date.now() + 15_000;
+    while (session && !session.stopped && !session.endpoint && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    if (!session || session.stopped || !session.endpoint) return false;
+    if (!remoteInitialized) {
+      const initParams = clientInitParams || {
+        protocolVersion: PROTOCOL_VERSION,
+        capabilities: {},
+        clientInfo: { name: "baidu-pan-toolkit-bridge", version: VERSION },
+      };
+      await callRemote("initialize", initParams);
+      await session.post(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }));
+      remoteInitialized = true;
+    }
+    if (notifyListChanged) {
+      write({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+    }
+    return true;
+  };
+
+  /** 若当前在待授权模式，检查磁盘 .env 是否刚由 CLI 完成登录并尝试热恢复 */
+  const tryReloadTokenFromDisk = async () => {
+    if (session && !session.stopped && remoteInitialized) return true;
+    const latest = resolveAuth({ token: opts.token, tokenFile: opts.tokenFile });
+    if (!latest.token) return false;
+    if (latest.token === activeToken && !session) {
+      // 旧 token 刚认证失败过，避免重复撞同一个失效 token
+      return false;
+    }
+    try {
+      const validTok = await ensureValidToken({ token: opts.token, tokenFile: opts.tokenFile });
+      return await ensureRemoteReady(validTok, { notifyListChanged: true });
+    } catch {
+      return false;
     }
   };
 
-  let inBuf = "";
-  if (!opts.selftest) {
-    process.stdin.setEncoding("utf8");
-    process.stdin.on("data", (chunk) => {
-      inBuf += chunk;
-      let idx;
-      while ((idx = inBuf.indexOf("\n")) !== -1) {
-        const line = inBuf.slice(0, idx);
-        inBuf = inBuf.slice(idx + 1);
-        void handleLine(line);
-      }
-    });
-    process.stdin.on("end", () => process.exit(0));
-  }
-
+  // ── selftest 模式 ───────────────────────────────────────────────────────
   if (opts.selftest) {
+    if (!activeToken) {
+      log("没有找到 Access Token。请运行一键登录：node src/pan.mjs auth login（或在对话里调用 auth_login）。");
+      process.exit(2);
+    }
     try {
       const s = new BaiduSseSession({
         sseUrl: opts.sseUrl,
-        token,
+        token: activeToken,
         retry: false,
         onMessage: (msg) => {
           const p = pending.get(msg.id);
@@ -607,7 +785,7 @@ async function main() {
       log(
         opts.passthrough
           ? `纯净透传模式｜官方工具数：${remoteList.length}`
-          : `增强网关模式｜官方远端 ${remoteList.length} 个 → 合并后 ${finalList.length} 个（其中本地原生接管/补齐 ${LOCAL_ENHANCED_TOOLS.length} 个）`
+          : `增强网关模式｜官方远端 ${remoteList.length} 个 → 合并后 ${finalList.length} 个（其中本地原生工具 ${ALL_LOCAL_TOOLS.length} 个：含 2 个授权工具 + 7 个全盘文件工具）`
       );
       process.stdout.write(names.join("\n") + "\n");
       s.stop();
@@ -622,26 +800,205 @@ async function main() {
     return;
   }
 
-  session = new BaiduSseSession({
-    sseUrl: opts.sseUrl,
-    token,
-    onMessage: (msg) => {
-      const p = pending.get(msg.id);
-      if (!p) {
-        write(msg);
+  // ── 正常 stdio MCP 服务模式 ─────────────────────────────────────────────
+  const handleLine = async (line) => {
+    const text = line.trim();
+    if (!text) return;
+    let req;
+    try {
+      req = JSON.parse(text);
+    } catch {
+      log("stdin 收到非 JSON 内容，已忽略");
+      return;
+    }
+
+    if (req.id === undefined || req.id === null) {
+      if (req.method && session && !session.stopped && remoteInitialized) {
+        session.post(JSON.stringify(req)).catch((e) => log("转发通知失败：", e.message));
+      }
+      return;
+    }
+
+    try {
+      // 1) initialize：在待授权模式下也能本地优雅完成握手，绝不报错崩溃
+      if (req.method === "initialize") {
+        clientInitParams = req.params || {
+          protocolVersion: PROTOCOL_VERSION,
+          capabilities: {},
+          clientInfo: { name: "baidu-pan-toolkit-client", version: VERSION },
+        };
+        if (activeToken && session && !session.stopped) {
+          try {
+            const remoteInit = await callRemote("initialize", clientInitParams);
+            remoteInitialized = true;
+            write({
+              jsonrpc: "2.0",
+              id: req.id,
+              result: {
+                ...remoteInit,
+                capabilities: {
+                  ...(remoteInit?.capabilities || {}),
+                  tools: { ...(remoteInit?.capabilities?.tools || {}), listChanged: true },
+                },
+              },
+            });
+            return;
+          } catch (err) {
+            log(`远端 initialize 失败，回退至待授权模式：${err.message}`);
+          }
+        }
+        write({
+          jsonrpc: "2.0",
+          id: req.id,
+          result: {
+            protocolVersion: clientInitParams.protocolVersion || PROTOCOL_VERSION,
+            capabilities: { tools: { listChanged: true } },
+            serverInfo: { name: "baidu-pan-toolkit-gateway", version: VERSION },
+          },
+        });
         return;
       }
-      clearTimeout(p.timer);
-      pending.delete(msg.id);
-      if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
-      else p.resolve(msg.result);
-    },
-    onNotification: (msg) => write(msg),
+
+      // 2) 安全红线：拦截删除类工具
+      if (req.method === "tools/call" && isBlockedDeleteTool(req.params?.name)) {
+        write({
+          jsonrpc: "2.0",
+          id: req.id,
+          result: {
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  { error: `安全红线已拦截删除类工具调用（${req.params.name}）；如需移入可恢复回收站请人工执行独立脚本 src/trash.mjs` },
+                  null,
+                  2
+                ),
+              },
+            ],
+          },
+        });
+        return;
+      }
+
+      // 3) tools/list：若已连远端则合并返回全套工具；待授权模式下尝试热检测 .env，否则返回本地工具（含 auth_status / auth_login）
+      if (req.method === "tools/list") {
+        if (!session || session.stopped || !remoteInitialized) {
+          await tryReloadTokenFromDisk();
+        }
+        if (session && !session.stopped && remoteInitialized) {
+          const remoteRes = patchToolsListResult(await callRemote("tools/list", req.params || {}));
+          const tools = opts.passthrough ? remoteRes?.tools || [] : mergeEnhancedTools(remoteRes?.tools || []);
+          write({ jsonrpc: "2.0", id: req.id, result: { ...remoteRes, tools } });
+          return;
+        }
+        // 待授权模式：暴露常驻授权工具 + 本地增强工具（提示用户先 auth_login，登录完即通过 list_changed 刷新全套云端工具）
+        write({
+          jsonrpc: "2.0",
+          id: req.id,
+          result: { tools: opts.passthrough ? LOCAL_AUTH_TOOLS : ALL_LOCAL_TOOLS },
+        });
+        return;
+      }
+
+      // 4) tools/call：本地授权工具（始终可用）+ 本地增强工具
+      if (req.method === "tools/call" && (LOCAL_AUTH_TOOL_MAP.has(req.params?.name) || (!opts.passthrough && LOCAL_TOOL_MAP.has(req.params?.name)))) {
+        try {
+          const data = await executeLocalTool(req.params.name, req.params.arguments || {}, {
+            token: opts.token || null,
+            tokenFile: opts.tokenFile,
+            sseUrl: opts.sseUrl,
+            onAuthenticated: async (newTok) => {
+              try {
+                return await ensureRemoteReady(newTok, { notifyListChanged: true });
+              } catch (e) {
+                log(`热连接远程 SSE 失败（凭据已写入，下次调用将自动重试）：${e.message}`);
+                return false;
+              }
+            },
+          });
+          write({
+            jsonrpc: "2.0",
+            id: req.id,
+            result: {
+              content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+            },
+          });
+        } catch (toolErr) {
+          write({
+            jsonrpc: "2.0",
+            id: req.id,
+            result: {
+              isError: true,
+              content: [{ type: "text", text: JSON.stringify({ error: toolErr.message, errno: toolErr.errno ?? null }, null, 2) }],
+            },
+          });
+        }
+        return;
+      }
+
+      // 5) 其余远端云端工具：若尚未连接，先尝试从磁盘热加载新 token
+      if (!session || session.stopped || !remoteInitialized) {
+        const recovered = await tryReloadTokenFromDisk();
+        if (!recovered) {
+          write({
+            jsonrpc: "2.0",
+            id: req.id,
+            result: {
+              isError: true,
+              content: [
+                {
+                  type: "text",
+                  text: JSON.stringify(
+                    {
+                      error: "当前尚未登录百度网盘或 Token 已失效，请先调用 auth_login 工具获取 OAuth 授权链接并完成登录（或在终端执行 node src/pan.mjs auth login）。",
+                    },
+                    null,
+                    2
+                  ),
+                },
+              ],
+            },
+          });
+          return;
+        }
+      }
+
+      const forwardParams = req.method === "tools/call" ? normalizeMakeDirArgs(req.params) : req.params;
+      const result = await callRemote(req.method, forwardParams);
+      write({ jsonrpc: "2.0", id: req.id, result });
+    } catch (err) {
+      write({
+        jsonrpc: "2.0",
+        id: req.id,
+        error: { code: -32000, message: `百度网盘 MCP 转接失败：${err.message}` },
+      });
+    }
+  };
+
+  let inBuf = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => {
+    inBuf += chunk;
+    let idx;
+    while ((idx = inBuf.indexOf("\n")) !== -1) {
+      const line = inBuf.slice(0, idx);
+      inBuf = inBuf.slice(idx + 1);
+      void handleLine(line);
+    }
   });
-  log(
-    `启动（${opts.passthrough ? "纯净透传模式" : "增强全盘网关模式"}）：sseUrl=${opts.sseUrl} token=${maskToken(token)}`
-  );
-  void session.run();
+  process.stdin.on("end", () => process.exit(0));
+
+  if (activeToken) {
+    log(
+      `启动（${opts.passthrough ? "纯净透传模式" : "增强全盘网关模式"}）：sseUrl=${opts.sseUrl} token=${maskToken(activeToken)}`
+    );
+    startSseSession(activeToken);
+  } else {
+    log(
+      `启动（待授权模式，未检测到 BAIDU_PAN_TOKEN）：可通过 MCP 工具 auth_login 或运行 node src/pan.mjs auth login 一键完成授权，授权后自动热生效，无需重启。`
+    );
+  }
 }
 
 const isDirect = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);

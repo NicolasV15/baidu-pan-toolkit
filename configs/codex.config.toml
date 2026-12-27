@@ -1,0 +1,20 @@
+# OpenAI Codex CLI 配置示例（~/.codex/config.toml 或项目 .codex/config.toml）
+#
+# 推荐直接用官方命令注册（无需手改 TOML，自动写入 ~/.codex/config.toml）：
+#   codex mcp add baidu-pan -- node /ABSOLUTE/PATH/TO/baidu-pan-toolkit/src/bridge.mjs
+#
+# 或运行本仓库一键装配器自动完成 MCP + 全局 Skill + CLI 命令安装：
+#   node src/setup.mjs --target codex,skills,bin --go
+#
+# 如需手动编辑 ~/.codex/config.toml，将下方配置段追加到文件末尾（替换绝对路径）：
+
+[mcp_servers.baidu-pan]
+command = "node"
+args = ["/ABSOLUTE/PATH/TO/baidu-pan-toolkit/src/bridge.mjs"]
+
+# 提示：
+# - 零配置启用：未登录时网关优雅进入待授权模式，直接在 Codex 对话里让它调 auth_login 即可完成 OAuth 并热生效。
+# - 共享凭据：默认读取 ~/.config/baidu-pan-toolkit/baidu-pan-mcp.env（兼容本地 baidu-pan-mcp.env），一次登录全端通用。
+# - 如本机开启 Surge/Charles 等 HTTPS MITM 代理导致 Node 报 SELF_SIGNED_CERT_IN_CHAIN，可取消下方注释：
+# [mcp_servers.baidu-pan.env]
+# NODE_OPTIONS = "--use-system-ca"

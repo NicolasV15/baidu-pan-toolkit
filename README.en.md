@@ -104,17 +104,29 @@ node src/pan.mjs auth login --mode device --client-id <AppKey> --client-secret <
 > [!TIP]
 > If an HTTPS MITM proxy (such as Surge or Charles on macOS) causes Node to throw `SELF_SIGNED_CERT_IN_CHAIN`, prefix commands with `NODE_OPTIONS=--use-system-ca` (Node 22+) or bypass `*.baidu.com` in your proxy rules.
 
-### 2. AI Client Setup
+### 2. AI Client Setup (Multi-Client Ready)
+
+**Option A: One-command auto-setup (recommended, dry-run by default)**
+
+```bash
+node src/setup.mjs                                    # Detect installed AI tools & preview plan
+node src/setup.mjs --go                               # Configure detected tools + global `baidu-pan` CLI + shared Skill
+node src/setup.mjs --target codex,skills,bin --go     # Or target specific tools (--uninstall supported)
+```
+
+**Option B: Native per-client installation**
 
 | Client | Setup |
 |---|---|
-| **Antigravity (Recommended)** | Run `agy plugin install .` in the repo root (installs the 26-tool MCP gateway + unified Skill together), or merge [`configs/mcp.example.json`](configs/mcp.example.json) into `~/.gemini/config/mcp_config.json` (replace absolute paths) |
-| **Cursor / Cline** | Merge [`configs/mcp.example.json`](configs/mcp.example.json) into `mcp.json` (replace absolute paths) and add [`SKILL.md`](SKILL.md) to your skills folder |
-| **Claude Desktop** | Merge [`configs/mcp.example.json`](configs/mcp.example.json) into `claude_desktop_config.json` (replace absolute paths) |
+| **Antigravity** | Run `agy plugin install .` in the repo root (**zero-config enablement — no manual token prompt**; authorize via `auth_login` in chat or `baidu-pan auth login` with hot-reload) |
+| **OpenAI Codex CLI** | `codex mcp add baidu-pan -- node /ABS/PATH/src/bridge.mjs` (or see [`configs/codex.config.toml`](configs/codex.config.toml)) + link skill to `~/.agents/skills/baidu-pan-organizer` |
+| **Claude Code** | Native plugin marketplace: `/plugin marketplace add https://github.com/NicolasV15/baidu-pan-toolkit` → `claude plugin install baidu-pan@baidu-pan-toolkit`; or `claude mcp add -s user baidu-pan -- node /ABS/PATH/src/bridge.mjs` |
+| **Gemini CLI** | Native extension (MCP + Skill): `gemini extensions install https://github.com/NicolasV15/baidu-pan-toolkit` |
+| **Cursor / Claude Desktop** | Merge [`configs/mcp.example.json`](configs/mcp.example.json) into `~/.cursor/mcp.json` / `claude_desktop_config.json` + link skill to `~/.agents/skills/` |
 | **Other (DSH, etc.)** | Expand the disclosure below |
 
 > [!NOTE]
-> **Token Mode Note**: The bundled Antigravity plugin [`mcp_config.json`](mcp_config.json) injects `BAIDU_PAN_TOKEN` as an env var, which takes precedence over `--token-file` and skips file-based `refresh_token` auto-renewal. To enable automatic Device Code renewal, remove/unset the `BAIDU_PAN_TOKEN` env injection first, then load credentials via `--token-file .../baidu-pan-mcp.env` (see [`configs/mcp.example.json`](configs/mcp.example.json)).
+> **Zero-Config Shared Credentials**: [`mcp_config.json`](mcp_config.json), [`.mcp.json`](.mcp.json), [`gemini-extension.json`](gemini-extension.json), and Codex configs require no manual token env vars. Credentials default to `~/.config/baidu-pan-toolkit/baidu-pan-mcp.env` (`0600`, while remaining 100% backward-compatible with local `baidu-pan-mcp.env`) — **sign in once via any client or `baidu-pan auth login`, and every AI tool shares the live session** (including enterprise `refresh_token` auto-renewal).
 
 <details>
 <summary><strong>DSH / DeepSeek Harness configuration</strong></summary>
@@ -126,7 +138,7 @@ Merge [`configs/dsh.cordis.patch.yml`](configs/dsh.cordis.patch.yml) into `cordi
 ### 3. Verify the Enhanced MCP Gateway
 
 ```bash
-node src/bridge.mjs --selftest                # Enhanced mode: 19 cloud SSE + 7 local native = 26 tools
+node src/bridge.mjs --selftest                # Enhanced mode: 19 cloud SSE + 7 local file + 2 auth = 28 tools
 node src/bridge.mjs --selftest --passthrough  # Upstream 22-tool passthrough (still keeps make_dir path-encoding guard)
 ```
 
@@ -202,10 +214,11 @@ node src/pan.mjs memory restore 2026-12-26 --dir ~/.openclaw/workspace --go
 > **Zero-Delete MCP Invariant**: The MCP gateway never exposes any delete tool. Recycle-bin cleanup is isolated exclusively to `src/trash.mjs` (dry-run by default, requires `--go`, and hard-blocks `/` and `/apps`).
 
 <details>
-<summary><strong>Expand complete 26-tool MCP matrix</strong></summary>
+<summary><strong>Expand complete 28-tool MCP matrix (incl. 2 built-in auth tools)</strong></summary>
 
 | Category | Tools | Execution Channel |
 |---|---|---|
+| **Zero-Config Auth (2)** | **`auth_status`**, **`auth_login`** (works in unauthenticated standby mode; verifies, writes 0600 `.env`, and hot-connects) | **Local always-on** |
 | **Browse & Search (7)** | `file_list`, `file_doc_list`, `file_image_list`, `file_video_list`, `file_meta`, `file_keyword_search`, `file_semantics_search` (content / OCR / card / media) | Official remote SSE passthrough |
 | **Document Content (3)** | `file_content_create`, `file_content_get` (async PDF/Office) + **`file_read_text`** (sync TXT/MD/code) | Remote passthrough + **Local native** |
 | **Full-Disk Transfer (5)** | **`file_upload`**, **`file_download`**, **`file_sharelink_download`** (transfers via remote SSE into cloud first, retaining a copy, then downloads locally) + `file_upload_by_content`, `file_upload_by_url` | **Local native (SSE+local for sharelink)** + Remote passthrough |
