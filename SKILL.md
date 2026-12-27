@@ -1,9 +1,9 @@
 ---
 name: baidu-pan-organizer
-description: 百度网盘全盘大一统技能（v3.0.1，零外部 CLI 依赖，跨客户端通用）—— 适配 Antigravity / OpenAI Codex CLI / Claude Code / Gemini CLI / Cursor / Windsurf。覆盖日常全盘文件读写（上传/下载/分享下载/目录浏览/关键词·语义·正文·OCR 搜索/PDF·Word·PPT·Excel·TXT·MD 正文读取/移动/复制/重命名/建目录/分享与转存/查容量/VIP 入口/Agent 记忆备份恢复）、4 模式一键 OAuth 认证，以及可控五步大盘整理流水线与独立安全回收站。当用户提及「百度网盘 / 网盘 / 云盘 / 上传下载网盘 / 搜网盘文件 / 读网盘文档 / 整理网盘 / 找出重复文件 / 备份恢复记忆 / 网盘登录授权 / 网盘空间」时使用。
+description: 百度网盘全盘大一统技能（v3.0.2，零外部 CLI 依赖，跨客户端通用）—— 适配 Antigravity / OpenAI Codex CLI / Claude Code / Gemini CLI / Cursor / Windsurf。覆盖日常全盘文件读写（上传/下载/分享下载/目录浏览/关键词·语义·正文·OCR 搜索/PDF·Word·PPT·Excel·TXT·MD 正文读取/移动/复制/重命名/建目录/分享与转存/查容量/VIP 入口/Agent 记忆备份恢复）、4 模式一键 OAuth 认证，以及可控五步大盘整理流水线与独立安全回收站。当用户提及「百度网盘 / 网盘 / 云盘 / 上传下载网盘 / 搜网盘文件 / 读网盘文档 / 整理网盘 / 找出重复文件 / 备份恢复记忆 / 网盘登录授权 / 网盘空间」时使用。
 ---
 
-# 百度网盘大一统工具箱（baidu-pan-toolkit v3.0.1）
+# 百度网盘大一统工具箱（baidu-pan-toolkit v3.0.2）
 
 **单一入口、全盘 `/` 作用域、零外部 `bdpan` CLI 依赖、原生支持 macOS / Linux / Windows，一处登录全客户端共享凭据。**
 内置「增强型 MCP 网关（19 官方云端工具 + 7 本地原生全盘文件工具 + 2 常驻授权工具 `auth_status`/`auth_login`，零配置启用免手填 Token）+ 全局 CLI `baidu-pan` + 可控五步大盘整理流水线 + 独立安全回收站」。
@@ -93,9 +93,12 @@ baidu-pan trash --list scan-out/待删清单.txt --go     # 真执行（移入�
 
 插件/MCP 安装后**无需手动填写 Token**，网关会在未登录时优雅进入「待授权模式」，且登录一次即写入跨端共享的 `~/.config/baidu-pan-toolkit/baidu-pan-mcp.env`（Antigravity / Codex / Claude Code / Gemini CLI / Cursor 通用）：
 
-- **对话内直接授权（最省心，免开终端、免重启）**：
-  1. 先调用 MCP 工具 `auth_login()`（不传参）获取最新官方 OAuth 链接并展示给用户点击授权；
-  2. 用户复制跳转后的完整地址栏（或已有 `access_token`）发回对话后，调用 `auth_login({ token_or_url: "..." })` 自动验真、以 `0600` 权限落盘并热激活全部 28 个网盘工具（**绝不在回复中回显明文 Token**）。
+- **本机终端授权 + 对话热重载（推荐，令牌不进入聊天记录）**：
+  1. 引导用户在本机终端运行 `baidu-pan auth login`（自动剪贴板捕获或企业扫码自动续期，以 `0600` 权限落盘至共享 `.env`）；
+  2. 用户完成后回到对话，调用 MCP 工具 `auth_status()` 即可自动热连接远程 SSE 并激活全部 28 个工具（26 业务 + 2 授权），免重启。
+- **无终端兜底方案（仅用户无法开终端时可选）**：
+  1. 调用 `auth_login()`（不传参）展示官方 OAuth 链接，明确提醒在聊天中粘贴回调 URL 会将令牌留在对话历史；
+  2. 仅在用户确认并主动提供回调 URL / Token 时，才调用 `auth_login({ token_or_url: "..." })` 落盘并热生效（**回复中绝不回显明文 Token**）。
 - **终端 4 模式授权（支持剪贴板自动捕获、本地回调与企业应用扫码自动续期）**：
 
 ```bash

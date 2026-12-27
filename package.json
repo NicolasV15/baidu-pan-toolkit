@@ -1,6 +1,6 @@
 {
   "name": "baidu-pan-toolkit",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "All-in-one full-disk Baidu Netdisk CLI, enhanced 28-tool MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline (zero npm dependencies).",
   "type": "module",
   "license": "MIT",

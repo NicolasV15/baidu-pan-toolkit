@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="comparison-title-en-light comparison-desc-en-light">
-  <title id="comparison-title-en-light">Official Split Stack vs baidu-pan-toolkit v3.0.1 Comparison</title>
-  <desc id="comparison-desc-en-light">Side-by-side comparison of official sandboxed bdpan CLI and remote SSE MCP stubs versus baidu-pan-toolkit v3.0.1 unified full-disk control.</desc>
+  <title id="comparison-title-en-light">Official Split Stack vs baidu-pan-toolkit v3.0.2 Comparison</title>
+  <desc id="comparison-desc-en-light">Side-by-side comparison of official sandboxed bdpan CLI and remote SSE MCP stubs versus baidu-pan-toolkit v3.0.2 unified full-disk control.</desc>
   <defs>
     <linearGradient id="canvas-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FFFFFF"/>
@@ -92,17 +92,17 @@
       <path d="M4 50 H76" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/>
       <path d="M66 41 L78 50 L66 59" fill="none" stroke="#4F46E5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       <rect x="6" y="10" width="70" height="26" rx="13" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.1"/>
-      <text x="41" y="27" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1" text-anchor="middle">v3.0.1</text>
+      <text x="41" y="27" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="11.5" font-weight="700" fill="#0369A1" text-anchor="middle">v3.0.2</text>
       <text x="41" y="78" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">Unified</text>
     </g>
 
-    <!-- Right Panel: baidu-pan-toolkit v3.0.1 -->
+    <!-- Right Panel: baidu-pan-toolkit v3.0.2 -->
     <rect x="640" y="106" width="528" height="354" rx="18" fill="#EFF6FF" stroke="#2563EB" stroke-opacity="0.65" stroke-width="1.5"/>
     
     <g>
       <rect x="656" y="122" width="332" height="28" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.1"/>
       <g transform="translate(665,128)" fill="none" stroke="#065F46" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8 L3.5 8.8 H8 L7 14.2 L12.5 7.2 H8 Z"/></g>
-      <text x="688" y="140.2" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#065F46" text-anchor="start">baidu-pan-toolkit v3.0.1 · Full-Disk All-in-One</text>
+      <text x="688" y="140.2" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#065F46" text-anchor="start">baidu-pan-toolkit v3.0.2 · Full-Disk All-in-One</text>
     </g>
 
     
@@ -119,10 +119,10 @@
         <rect x="0" y="0" width="496" height="50" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>
         <rect x="12" y="13" width="24" height="24" rx="7" fill="#ECFDF5" stroke="#059669" stroke-width="1"/>
         <g transform="translate(16,17)" fill="none" stroke="#065F46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 L6.5 11.6 L13 4.8"/></g>
-        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#0F172A">26 Working Enhanced MCP Tools</text>
+        <text x="46" y="21" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.2" font-weight="700" fill="#0F172A">28 Enhanced MCP Tools (26 Ops + 2 Auth)</text>
         <rect x="424" y="6" width="60" height="20" rx="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="1"/>
-        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#0369A1" text-anchor="middle">19 + 7</text>
-        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.2" fill="#475569">19 real official cloud tools + 7 local native full-disk tools via stdio</text>
+        <text x="454" y="20" font-family="'JetBrains Mono', 'SFMono-Regular', 'Fira Code', 'DejaVu Sans Mono', Consolas, monospace" font-size="10.5" font-weight="700" fill="#0369A1" text-anchor="middle">26 + 2</text>
+        <text x="46" y="40" font-family="'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11.2" fill="#475569">19 official cloud + 7 local full-disk file + 2 hot-reload OAuth tools</text>
       </g>
       <g transform="translate(656, 282)">
         <rect x="0" y="0" width="496" height="50" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>

@@ -32,19 +32,23 @@ export function getGlobalEnvFile() {
 }
 
 /**
- * 找 token 文件：显式参数 → 环境变量 → 已存在的当前目录 → 已存在的仓库/插件根目录 → src 目录 → 用户级共享路径
- * 若尚无任何已存在文件，默认落盘到用户级共享路径（一次登录，Antigravity / Codex / Claude Code / Gemini CLI / Cursor 全端通用）
+ * 找 token 文件：
+ * - 显式参数 → 环境变量 BAIDU_PAN_ENV_FILE → 用户级共享路径(~/.config/baidu-pan-toolkit/) → 仓库根目录 → 仓库 src 目录
+ * - 写入模式（forWrite=true）不扫 process.cwd()，防止在任意用户项目目录中误写或被同名文件劫持；
+ *   若尚无共享文件且无仓库凭据，默认落盘到用户级共享路径（一次登录，全客户端通用）。
  */
-export function findEnvFile(explicit) {
+export function findEnvFile(explicit, { forWrite = false } = {}) {
   if (explicit) return path.resolve(explicit);
   if (process.env.BAIDU_PAN_ENV_FILE) return path.resolve(process.env.BAIDU_PAN_ENV_FILE);
   const globalFile = getGlobalEnvFile();
-  const candidates = [
-    path.join(process.cwd(), "baidu-pan-mcp.env"),
-    path.join(REPO_ROOT, "baidu-pan-mcp.env"),
-    path.join(REPO_ROOT, "src", "baidu-pan-mcp.env"),
-    globalFile,
-  ];
+  const candidates = forWrite
+    ? [globalFile, path.join(REPO_ROOT, "baidu-pan-mcp.env")]
+    : [
+        globalFile,
+        path.join(REPO_ROOT, "baidu-pan-mcp.env"),
+        path.join(REPO_ROOT, "src", "baidu-pan-mcp.env"),
+        path.join(process.cwd(), "baidu-pan-mcp.env"),
+      ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
   }
@@ -127,6 +131,22 @@ export function writeEnvFile(filePath, patch) {
   try {
     fs.chmodSync(resolved, 0o600);
   } catch {}
+  return resolved;
+}
+
+/** 整组原子持久化一套认证凭据（未提供的关联字段置 null 清除，防止换号后残留旧续期凭据） */
+export function persistAuthBundle(
+  filePath,
+  { accessToken, expiresAt = null, refreshToken = null, clientId = null, clientSecret = null } = {}
+) {
+  const resolved = findEnvFile(filePath, { forWrite: true });
+  writeEnvFile(resolved, {
+    BAIDU_PAN_TOKEN: accessToken,
+    BAIDU_PAN_TOKEN_EXPIRES_AT: expiresAt || null,
+    BAIDU_PAN_REFRESH_TOKEN: refreshToken || null,
+    BAIDU_PAN_CLIENT_ID: clientId || null,
+    BAIDU_PAN_CLIENT_SECRET: clientSecret || null,
+  });
   return resolved;
 }
 
@@ -223,9 +243,11 @@ export function resolveAuth(opts = {}) {
   if (opts.token && String(opts.token).trim()) {
     token = String(opts.token).trim();
     source = "arg";
-  } else if (opts.tokenFile && envData.BAIDU_PAN_TOKEN && envData.BAIDU_PAN_TOKEN.trim()) {
-    token = envData.BAIDU_PAN_TOKEN.trim();
-    source = "file";
+  } else if (opts.tokenFile) {
+    if (envData.BAIDU_PAN_TOKEN && envData.BAIDU_PAN_TOKEN.trim()) {
+      token = envData.BAIDU_PAN_TOKEN.trim();
+      source = "file";
+    }
   } else if (process.env.BAIDU_PAN_TOKEN && process.env.BAIDU_PAN_TOKEN.trim()) {
     token = process.env.BAIDU_PAN_TOKEN.trim();
     source = "env";
@@ -234,14 +256,30 @@ export function resolveAuth(opts = {}) {
     source = "file";
   }
 
-  const refreshToken =
-    (opts.refreshToken || process.env.BAIDU_PAN_REFRESH_TOKEN || envData.BAIDU_PAN_REFRESH_TOKEN || "").trim() || null;
-  const clientId =
-    (opts.clientId || process.env.BAIDU_PAN_CLIENT_ID || envData.BAIDU_PAN_CLIENT_ID || "").trim() || null;
-  const clientSecret =
-    (opts.clientSecret || process.env.BAIDU_PAN_CLIENT_SECRET || envData.BAIDU_PAN_CLIENT_SECRET || "").trim() || null;
-  const expiresAt =
-    (process.env.BAIDU_PAN_TOKEN_EXPIRES_AT || envData.BAIDU_PAN_TOKEN_EXPIRES_AT || "").trim() || null;
+  // 整组按 token 来源隔离解析 refresh_token / client_id / client_secret / expires_at，杜绝显式文件混用异号环境变量续期
+  let refreshToken = null;
+  let clientId = null;
+  let clientSecret = null;
+  let expiresAt = null;
+  if (source === "arg") {
+    refreshToken = (opts.refreshToken || "").trim() || null;
+    clientId = (opts.clientId || "").trim() || null;
+    clientSecret = (opts.clientSecret || "").trim() || null;
+    expiresAt = null;
+  } else if (source === "env") {
+    refreshToken = (opts.refreshToken || process.env.BAIDU_PAN_REFRESH_TOKEN || "").trim() || null;
+    clientId = (opts.clientId || process.env.BAIDU_PAN_CLIENT_ID || "").trim() || null;
+    clientSecret = (opts.clientSecret || process.env.BAIDU_PAN_CLIENT_SECRET || "").trim() || null;
+    expiresAt = (process.env.BAIDU_PAN_TOKEN_EXPIRES_AT || "").trim() || null;
+  } else if (source === "file") {
+    refreshToken = (opts.refreshToken || envData.BAIDU_PAN_REFRESH_TOKEN || "").trim() || null;
+    clientId = (opts.clientId || envData.BAIDU_PAN_CLIENT_ID || "").trim() || null;
+    clientSecret = (opts.clientSecret || envData.BAIDU_PAN_CLIENT_SECRET || "").trim() || null;
+    expiresAt = (envData.BAIDU_PAN_TOKEN_EXPIRES_AT || "").trim() || null;
+  } else {
+    clientId = (opts.clientId || (opts.tokenFile ? envData.BAIDU_PAN_CLIENT_ID : process.env.BAIDU_PAN_CLIENT_ID || envData.BAIDU_PAN_CLIENT_ID) || "").trim() || null;
+    clientSecret = (opts.clientSecret || (opts.tokenFile ? envData.BAIDU_PAN_CLIENT_SECRET : process.env.BAIDU_PAN_CLIENT_SECRET || envData.BAIDU_PAN_CLIENT_SECRET) || "").trim() || null;
+  }
 
   return {
     token,

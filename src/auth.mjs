@@ -31,14 +31,13 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_TRIAL_CLIENT_ID,
   clearEnvAuth,
-  findEnvFile,
   maskToken,
   parseTokenFromInput,
+  persistAuthBundle,
   refreshAccessToken,
   resolveAuth,
-  writeEnvFile,
 } from "./lib/auth-store.mjs";
-import { formatVipLabel, humanBytes } from "./lib/format.mjs";
+import { formatVipLabel, humanBytes, isDirectEntry } from "./lib/format.mjs";
 import { getQuota, getUserInfo } from "./lib/openapi.mjs";
 
 const OFFICIAL_MCP_README_API = "https://api.github.com/repos/baidu-netdisk/mcp/readme";
@@ -146,16 +145,14 @@ async function verifyAndPersistToken({
     ? new Date(Date.now() + Number(expiresIn) * 1000).toISOString()
     : null;
 
-  const envFile = findEnvFile(tokenFile);
   // 整组原子替换认证凭据，防止换号或切回个人体验模式后残留旧账号的 refresh_token/client 凭据
-  const patch = {
-    BAIDU_PAN_TOKEN: accessToken,
-    BAIDU_PAN_TOKEN_EXPIRES_AT: expiresAt || null,
-    BAIDU_PAN_REFRESH_TOKEN: refreshToken || null,
-    BAIDU_PAN_CLIENT_ID: clientId || null,
-    BAIDU_PAN_CLIENT_SECRET: clientSecret || null,
-  };
-  writeEnvFile(envFile, patch);
+  const envFile = persistAuthBundle(tokenFile, {
+    accessToken,
+    expiresAt,
+    refreshToken,
+    clientId,
+    clientSecret,
+  });
 
   const summary = {
     authenticated: true,
@@ -765,8 +762,7 @@ export async function runAuthCommand(argv) {
   throw new Error(`未知 auth 子命令：${opts.sub}（加 --help 查看用法）`);
 }
 
-const isDirect = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
-if (isDirect) {
+if (isDirectEntry(import.meta.url)) {
   runAuthCommand(process.argv.slice(2)).catch((err) => {
     log(`失败：${err.message}`);
     process.exit(1);

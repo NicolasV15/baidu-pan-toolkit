@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-zh-light.svg">
-  <img alt="百度网盘工具箱 Baidu Pan Toolkit v3.0.1：全盘 CLI、26 工具增强型 MCP 网关、4 模式 OAuth 与五步整理流水线" src="docs/assets/hero-zh-light.svg" width="1200" height="400">
+  <img alt="百度网盘工具箱 Baidu Pan Toolkit v3.0.2：全盘 CLI、28 工具增强型 MCP 网关（26 业务 + 2 授权）、4 模式 OAuth 与五步整理流水线" src="docs/assets/hero-zh-light.svg" width="1200" height="400">
 </picture>
 
 <br/>
@@ -11,15 +11,15 @@
 <h1>百度网盘工具箱 · Baidu Pan Toolkit</h1>
 
 <p>
-  <strong>一个大一统 Skill · 零依赖全盘 CLI · 26 工具增强型 MCP 网关 · 五步可控大盘整理流水线</strong><br/>
+  <strong>一个大一统 Skill · 零依赖全盘 CLI · 28 工具增强型 MCP 网关（26 业务 + 2 授权） · 五步可控大盘整理流水线</strong><br/>
   突破官方 <code>/apps/bdpan/</code> 沙箱直管全盘根目录 <code>/</code>，全平台零 npm 依赖原生运行。
 </p>
 
 <p>
-  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.1" src="https://img.shields.io/badge/version-v3.0.1-2563EB?style=flat-square"></a>
+  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.2" src="https://img.shields.io/badge/version-v3.0.2-2563EB?style=flat-square"></a>
   <img alt="Node 18+" src="https://img.shields.io/badge/Node-%E2%89%A518-059669?style=flat-square&logo=node.js&logoColor=white">
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
-  <img alt="Enhanced MCP 26 tools" src="https://img.shields.io/badge/MCP_Gateway-26_tools-0284C7?style=flat-square">
+  <img alt="Enhanced MCP 28 tools" src="https://img.shields.io/badge/MCP_Gateway-28_tools-0284C7?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square"></a>
 </p>
 
@@ -40,24 +40,24 @@
 
 ## 为什么选择 `baidu-pan-toolkit`
 
-百度网盘官方能力分散在闭源沙箱 CLI（仅限 `/apps/bdpan/`、缺 Windows 原生支持）与远程 SSE MCP（不支持 stdio、移除了移动/复制/重命名，且上传/下载退化为诱导装 CLI 的提示词壳子）之间。`baidu-pan-toolkit v3.0.1` 用一套零依赖 Node.js 内核将全部能力合而为一，单 Token 直管全盘根目录 `/`。
+百度网盘官方能力分散在闭源沙箱 CLI（仅限 `/apps/bdpan/`、缺 Windows 原生支持）与远程 SSE MCP（不支持 stdio、移除了移动/复制/重命名，且上传/下载退化为诱导装 CLI 的提示词壳子）之间。`baidu-pan-toolkit v3.0.2` 用一套零依赖 Node.js 内核将全部能力合而为一，单 Token 直管全盘根目录 `/`。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/comparison-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/comparison-zh-light.svg">
-  <img alt="官方双套割裂方案（bdpan 沙箱与远程 SSE MCP 壳子）与 baidu-pan-toolkit v3.0.1 全盘大一统能力对比" src="docs/assets/comparison-zh-light.svg" width="1200" height="500">
+  <img alt="官方双套割裂方案（bdpan 沙箱与远程 SSE MCP 壳子）与 baidu-pan-toolkit v3.0.2 全盘大一统能力对比" src="docs/assets/comparison-zh-light.svg" width="1200" height="500">
 </picture>
 
 <details>
 <summary><strong>展开逐项能力对比表（无障碍纯文本版）</strong></summary>
 
-| 维度 | 官方 `bdpan` CLI / 远程 MCP | `baidu-pan-toolkit` v3.0.1 |
+| 维度 | 官方 `bdpan` CLI / 远程 MCP | `baidu-pan-toolkit` v3.0.2 |
 |---|---|---|
 | **操作范围** | 仅 `/apps/bdpan/` 沙箱 | **全盘根目录 `/`**（存量目录与日常文件统一直管） |
 | **本地传输与分享直下** | 闭源 Go 二进制，无 Windows 原生；MCP 仅提示词壳子 | **零依赖 Node 原生实现**：≤4MB 单步 / >4MB 4MB 切片 + 秒传、`.part` 原子写 + `Range` 断点续传、支持目录与全盘分享直下 |
 | **检索与文档正文阅读** | CLI 受限沙箱；无纯文本同步直读 | **全盘 `/`** 关键词 / 语义 / **文档正文** / **图片 OCR** / 卡证音视频搜；PDF/Office 异步解析（`--wait` 自动拉取长文链）+ **TXT/MD/代码同步直读** |
 | **移动 / 复制 / 重命名** | 官方远程 MCP 已移除 | **全盘 `xpan/filemanager`** 同步执行（`async=0`、`ondup=fail`、硬保护 `/` 与 `/apps`），同时注入 MCP 与 CLI |
-| **AI 客户端接入（MCP）** | 仅远端 SSE，缺本地全盘工具 | **增强型 stdio MCP 网关（26 工具）**：19 官方云端工具 + 7 本地原生全盘工具，零删除接口；支持 `--passthrough` 纯净模式 |
+| **AI 客户端接入（MCP）** | 仅远端 SSE，缺本地全盘工具 | **增强型 stdio MCP 网关（28 工具：26 业务 + 2 授权）**：19 官方云端 + 7 本地文件 + 2 零配置热重载授权工具，零删除接口；支持 `--passthrough` 纯净模式 |
 | **Agent 记忆备份恢复** | 仅 4 款 Claw 且限 `/apps/bdpan/` | `pan memory` 兼容 Claw 且**支持任意本地工作区目录**与任意云端路径，恢复前自动本地快照防丢 |
 | **大盘深度治理（独有）** | 无 | **五步可控流水线**（断点续扫 → `fs_id` 去重 → 网盘地图 → 人工审方案 → 同步留痕搬家 → `fs_id` 权威核对）+ **独立安全回收站 `trash.mjs`** |
 
@@ -204,23 +204,23 @@ node src/pan.mjs memory restore 2026-12-26 --dir ~/.openclaw/workspace --go
 
 ## 增强型 MCP 网关架构
 
-`src/bridge.mjs` 与 `src/pan.mjs` 共用同一套零依赖内核（`src/lib/*`）：一方面以 stdio ⇄ SSE 透明代理全部 19 个真实可用的官方云端工具，另一方面本地原生接管官方 3 个提示词壳子并补齐 4 个全盘工具（其中 `file_sharelink_download` 为例外：先经远端 SSE 转存至云端并保留副本，再走本地直下），共对外提供 **26 个真可用全盘工具**。
+`src/bridge.mjs` 与 `src/pan.mjs` 共用同一套零依赖内核（`src/lib/*`）：一方面以 stdio ⇄ SSE 透明代理全部 19 个真实可用的官方云端工具，另一方面本地原生接管官方 3 个提示词壳子、补齐 4 个全盘文件工具（其中 `file_sharelink_download` 为例外：先经远端 SSE 转存至云端并保留副本，再走本地直下），并内置 2 个零配置授权工具（`auth_status`、`auth_login`），共对外提供 **28 个真可用工具（26 业务 + 2 授权）**。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-zh-light.svg">
-  <img alt="增强型 MCP 网关与全盘双通道架构图：AI 客户端经 stdio 与终端 CLI 共用本地零依赖内核，路由 19 个官方远端 SSE 工具与 7 个本地原生全盘 OpenAPI 工具" src="docs/assets/architecture-zh-light.svg" width="1200" height="540">
+  <img alt="增强型 MCP 网关与全盘双通道架构图：AI 客户端经 stdio 与终端 CLI 共用本地零依赖内核，路由 19 个官方远端 SSE 工具与 9 个本地原生工具（7 全盘文件 + 2 授权）" src="docs/assets/architecture-zh-light.svg" width="1200" height="540">
 </picture>
 
 > [!IMPORTANT]
-> **安全铁律**：MCP 网关绝不暴露任何删除接口；回收站清理仅能通过物理隔离的独立脚本 `src/trash.mjs` 执行（默认干跑、人工确认 `--go`、硬拦截 `/` 与 `/apps`）。
+> **安全铁律**：MCP 网关绝不暴露任何删除接口（并在列表与调用双层拦截上游删除类工具）；回收站清理仅能通过物理隔离的独立脚本 `src/trash.mjs` 执行（默认干跑、人工确认 `--go`、硬拦截 `/` 与 `/apps`）。
 
 <details>
-<summary><strong>展开 28 个增强型 MCP 工具完整清单（含 2 个常驻授权工具）</strong></summary>
+<summary><strong>展开 28 个增强型 MCP 工具完整清单（26 业务 + 2 授权）</strong></summary>
 
 | 分类 | 工具名 | 路由通道 |
 |---|---|---|
-| **零配置授权（2）** | **`auth_status`**、**`auth_login`**（支持未登录待命、对话内点链验真落盘并热连接） | **本地常驻原生** |
+| **零配置授权（2）** | **`auth_status`**、**`auth_login`**（推荐本机 `baidu-pan auth login` 后调用 `auth_status` 热加载；无终端时可兜底传参） | **本地常驻原生** |
 | **目录与检索（7）** | `file_list`、`file_doc_list`、`file_image_list`、`file_video_list`、`file_meta`、`file_keyword_search`、`file_semantics_search`（含正文/OCR/卡证/音视频向量） | 官方远端 SSE 透传 |
 | **文档正文读写（3）** | `file_content_create`、`file_content_get`（PDF/Office 异步解析）+ **`file_read_text`**（TXT/MD/代码同步直读） | 远端透传 + **本地原生补齐** |
 | **全盘传输（5）** | **`file_upload`**、**`file_download`**、**`file_sharelink_download`**（先经远端 SSE 转存至云端留副本，再本地直下）+ `file_upload_by_content`、`file_upload_by_url` | **本地原生接管（分享直下为 SSE+本地双通道）** + 远端透传 |

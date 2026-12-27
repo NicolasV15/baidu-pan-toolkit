@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-en-light.svg">
-  <img alt="Baidu Pan Toolkit v3.0.1: unified full-disk CLI, 26-tool enhanced MCP gateway, 4-mode OAuth login, and controllable 5-step organizing pipeline" src="docs/assets/hero-en-light.svg" width="1200" height="400">
+  <img alt="Baidu Pan Toolkit v3.0.2: unified full-disk CLI, 28-tool enhanced MCP gateway (26 ops + 2 auth), 4-mode OAuth login, and controllable 5-step organizing pipeline" src="docs/assets/hero-en-light.svg" width="1200" height="400">
 </picture>
 
 <br/>
@@ -11,15 +11,15 @@
 <h1>Baidu Pan Toolkit</h1>
 
 <p>
-  <strong>One Unified Skill · Zero-Dependency Full-Disk CLI · 26-Tool Enhanced MCP Gateway · 5-Step Organizing Pipeline</strong><br/>
+  <strong>One Unified Skill · Zero-Dependency Full-Disk CLI · 28-Tool Enhanced MCP Gateway (26 Ops + 2 Auth) · 5-Step Organizing Pipeline</strong><br/>
   Break out of the official <code>/apps/bdpan/</code> sandbox to manage your entire root <code>/</code> natively across macOS, Linux, and Windows.
 </p>
 
 <p>
-  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.1" src="https://img.shields.io/badge/version-v3.0.1-2563EB?style=flat-square"></a>
+  <a href="https://github.com/NicolasV15/baidu-pan-toolkit/releases"><img alt="Version v3.0.2" src="https://img.shields.io/badge/version-v3.0.2-2563EB?style=flat-square"></a>
   <img alt="Node 18+" src="https://img.shields.io/badge/Node-%E2%89%A518-059669?style=flat-square&logo=node.js&logoColor=white">
   <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-4F46E5?style=flat-square">
-  <img alt="Enhanced MCP 26 tools" src="https://img.shields.io/badge/MCP_Gateway-26_tools-0284C7?style=flat-square">
+  <img alt="Enhanced MCP 28 tools" src="https://img.shields.io/badge/MCP_Gateway-28_tools-0284C7?style=flat-square">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square"></a>
 </p>
 
@@ -27,7 +27,7 @@
   <a href="README.md">中文</a> · <strong>English</strong>
   &nbsp;|&nbsp;
   <a href="#quick-start">Quick Start</a> ·
-  <a href="#2-ai-client-setup">AI Clients</a> ·
+  <a href="#2-ai-client-setup-multi-client-ready">AI Clients</a> ·
   <a href="#full-disk-cli">CLI</a> ·
   <a href="#enhanced-mcp-gateway-architecture">MCP Architecture</a> ·
   <a href="#large-disk-governance-5-step-pipeline">5-Step Pipeline</a> ·
@@ -40,24 +40,24 @@
 
 ## Why `baidu-pan-toolkit`
 
-Official Baidu Netdisk tooling is split between a closed-source CLI locked to `/apps/bdpan/` (no native Windows support) and a remote SSE-only MCP server (no stdio, dropped `file_move` / `file_copy` / `file_rename`, and turned upload/download into text stubs prompting CLI installation). **`baidu-pan-toolkit v3.0.1`** unifies everything into one zero-dependency Node.js core managing your entire root `/` with a single token.
+Official Baidu Netdisk tooling is split between a closed-source CLI locked to `/apps/bdpan/` (no native Windows support) and a remote SSE-only MCP server (no stdio, dropped `file_move` / `file_copy` / `file_rename`, and turned upload/download into text stubs prompting CLI installation). **`baidu-pan-toolkit v3.0.2`** unifies everything into one zero-dependency Node.js core managing your entire root `/` with a single token.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/comparison-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/comparison-en-light.svg">
-  <img alt="Comparison between official sandboxed bdpan CLI plus remote SSE MCP stubs and baidu-pan-toolkit v3.0.1 unified full-disk control" src="docs/assets/comparison-en-light.svg" width="1200" height="500">
+  <img alt="Comparison between official sandboxed bdpan CLI plus remote SSE MCP stubs and baidu-pan-toolkit v3.0.2 unified full-disk control" src="docs/assets/comparison-en-light.svg" width="1200" height="500">
 </picture>
 
 <details>
 <summary><strong>Expand feature comparison table (accessible text equivalent)</strong></summary>
 
-| Dimension | Official `bdpan` CLI / Remote MCP | `baidu-pan-toolkit` v3.0.1 |
+| Dimension | Official `bdpan` CLI / Remote MCP | `baidu-pan-toolkit` v3.0.2 |
 |---|---|---|
 | **Scope** | `/apps/bdpan/` sandbox only | **Entire root `/`** (legacy directories + daily files) |
 | **Native Transfer & Sharelinks** | Closed-source Go binary (no native Windows); MCP uses prompt stubs | **Zero-dep Node native**: ≤4MB single / >4MB 4MB-sliced + rapid upload, `.part` atomic write + `Range` resume, folders & sharelink direct download |
 | **Search & Content Reading** | CLI locked to sandbox; no sync text reader | **Full-disk `/`** keyword / semantic / **doc full-text** / **image OCR** / media search; async PDF/Office parsing (`--wait`) + **sync TXT/MD/code read** |
 | **Move / Copy / Rename** | Removed from official remote MCP | **Full-disk `xpan/filemanager`** sync ops (`async=0`, `ondup=fail`, hard-protects `/` & `/apps`) in both MCP & CLI |
-| **AI Client Integration (MCP)** | Remote SSE-only; missing local full-disk tools | **Enhanced stdio MCP gateway (26 tools)**: 19 official cloud tools + 7 local native full-disk tools, zero delete tools; `--passthrough` raw mode available |
+| **AI Client Integration (MCP)** | Remote SSE-only; missing local full-disk tools | **Enhanced stdio MCP gateway (28 tools: 26 ops + 2 auth)**: 19 official cloud + 7 local file + 2 OAuth hot-reload tools, zero delete tools; `--passthrough` raw mode available |
 | **Agent Memory Backup** | 4 Claw variants only, locked to `/apps/bdpan/` | `pan memory` supports Claw **and any local workspace folder** + any cloud path + automatic local snapshot before restore |
 | **Large-Disk Governance** | None | **Controllable 5-step pipeline** (`scan` → `dedup` → `analyze` → human `plan` → sync `apply` → `fs_id` `verify`) + **isolated `trash.mjs`** |
 
@@ -202,23 +202,23 @@ node src/pan.mjs memory restore 2026-12-26 --dir ~/.openclaw/workspace --go
 
 ## Enhanced MCP Gateway Architecture
 
-`src/bridge.mjs` and `src/pan.mjs` share the same zero-dependency core (`src/lib/*`): proxying all 19 real official cloud tools over stdio ⇄ SSE while natively handling 7 full-disk tools over Baidu OpenAPI REST (replacing the 3 prompt stubs and restoring move/copy/rename plus sync text reading; exception: `file_sharelink_download` first transfers via remote SSE into your cloud, retaining a copy, before downloading locally) — **26 working tools** in total.
+`src/bridge.mjs` and `src/pan.mjs` share the same zero-dependency core (`src/lib/*`): proxying all 19 real official cloud tools over stdio ⇄ SSE, natively handling 7 full-disk file tools over Baidu OpenAPI REST (replacing the 3 prompt stubs and restoring move/copy/rename plus sync text reading; exception: `file_sharelink_download` first transfers via remote SSE into your cloud, retaining a copy, before downloading locally), and providing 2 always-on zero-config OAuth tools (`auth_status`, `auth_login`) — **28 working tools (26 ops + 2 auth)** in total.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-en-light.svg">
-  <img alt="Enhanced MCP gateway and dual-channel architecture routing 19 official remote SSE tools and 7 local native full-disk OpenAPI tools" src="docs/assets/architecture-en-light.svg" width="1200" height="540">
+  <img alt="Enhanced MCP gateway and dual-channel architecture routing 19 official remote SSE tools and 9 local native tools (7 full-disk file + 2 OAuth)" src="docs/assets/architecture-en-light.svg" width="1200" height="540">
 </picture>
 
 > [!IMPORTANT]
-> **Zero-Delete MCP Invariant**: The MCP gateway never exposes any delete tool. Recycle-bin cleanup is isolated exclusively to `src/trash.mjs` (dry-run by default, requires `--go`, and hard-blocks `/` and `/apps`).
+> **Zero-Delete MCP Invariant**: The MCP gateway never exposes or invokes any delete tool (enforced across both `tools/list` and `tools/call`). Recycle-bin cleanup is isolated exclusively to `src/trash.mjs` (dry-run by default, requires `--go`, and hard-blocks `/` and `/apps`).
 
 <details>
-<summary><strong>Expand complete 28-tool MCP matrix (incl. 2 built-in auth tools)</strong></summary>
+<summary><strong>Expand complete 28-tool MCP matrix (26 ops + 2 auth)</strong></summary>
 
 | Category | Tools | Execution Channel |
 |---|---|---|
-| **Zero-Config Auth (2)** | **`auth_status`**, **`auth_login`** (works in unauthenticated standby mode; verifies, writes 0600 `.env`, and hot-connects) | **Local always-on** |
+| **Zero-Config Auth (2)** | **`auth_status`**, **`auth_login`** (prefer local `baidu-pan auth login` + `auth_status` hot-reload; chat fallback optional) | **Local always-on** |
 | **Browse & Search (7)** | `file_list`, `file_doc_list`, `file_image_list`, `file_video_list`, `file_meta`, `file_keyword_search`, `file_semantics_search` (content / OCR / card / media) | Official remote SSE passthrough |
 | **Document Content (3)** | `file_content_create`, `file_content_get` (async PDF/Office) + **`file_read_text`** (sync TXT/MD/code) | Remote passthrough + **Local native** |
 | **Full-Disk Transfer (5)** | **`file_upload`**, **`file_download`**, **`file_sharelink_download`** (transfers via remote SSE into cloud first, retaining a copy, then downloads locally) + `file_upload_by_content`, `file_upload_by_url` | **Local native (SSE+local for sharelink)** + Remote passthrough |
